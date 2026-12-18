@@ -53,6 +53,7 @@ Only the inventory data is required. Leave out the Material or LL export and the
 - **Channels** — channel family (Web / Auction / Telesales only / none), units assigned to each platform, the Listing Platforms combinations exactly as in the workbook, and eBay restricted. Live-on-channel checks stay on Inventory Health.
 - **Materials** — no descriptions / with descriptions / missing dimension / missing ASP, materials in stock (sortable by value), modality and manufacturer.
 - **Listing Lines** — TPS lines by status and type, and every line with how much of its material is available now.
+- **Data** — every row behind the numbers: each Inventory unit with where it is counted, materials in stock, and listing lines. Search, filter, sort, export.
 - **Week over week** — the W over W sheet continued: per hub and total, Available (Qty/Price/Cost), 90+ Days, Web, Auction, Awaiting Data Triage, eBay Restricted, plus materials.
 
 Every underlined number opens its units. Every unit has an ⓘ (and the **Look up a SKU** box) showing where it landed and why. Every section has a **Why?** with the rule, the step-by-step counts and the fields used.

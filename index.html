@@ -161,6 +161,7 @@ dialog::backdrop{background:rgba(46,38,34,.55)}
     <button role="tab" data-tab="materials" aria-selected="false">Materials</button>
     <button role="tab" data-tab="ll" aria-selected="false">Listing Lines</button>
     <button role="tab" data-tab="wow" aria-selected="false">Week over week</button>
+    <button role="tab" data-tab="data" aria-selected="false">Data</button>
     <button role="tab" data-tab="changes" aria-selected="false" hidden id="tab-btn-changes">Changes<span class="tabbadge" id="chg-badge" hidden></span></button>
   </nav>
 </header>
@@ -254,6 +255,13 @@ dialog::backdrop{background:rgba(46,38,34,.55)}
     <div class="panel flush" id="ww-mat"></div>
   </section>
 
+  <section class="tab" id="tab-data" role="tabpanel">
+    <h1>Data <b>every row behind the numbers</b></h1>
+    <p class="lede" id="dt-lede"></p>
+    <div id="dt-seg" style="margin-bottom:1rem"></div>
+    <div class="panel flush" id="dt-tbl"></div>
+  </section>
+
   <section class="tab" id="tab-changes" role="tabpanel"><div id="chg-root"></div></section>
 </main>
 
@@ -302,7 +310,7 @@ $('#dlg2-x').addEventListener('click',()=>DLG2.close());$('#dlg-x').addEventList
 const LABEL={sku:'SKU',material:'Material',hub:'Hub',row:'Stage',qty:'Qty',lp:'List price',value:'Value at list',cost:'Cost',age:'Age (days)',bucket:'Age bucket',plat:'Listing platforms',fam:'Channel family',restr:'eBay restricted',triage:'Triage',desc:'Has description',mod:'Modality',mfr:'Manufacturer',pack:'Packaging',
   name:'Name',materials:'Materials',available:'Available qty',aged:'Aged 120+ qty',aged_share:'Aged share',units:'Units (all stages)',modality:'Modality',manufacturer:'Manufacturer',restricted:'eBay restricted',description:'Has description',
   tps:'Listing line',status:'Status',type:'TPS type',in_stock:'Available qty',open:'Open / closed',lines:'Lines',total:'Total',platform:'Platform',channel:'Channel',metric:'',prev:'Previous',now:'Now',change:'Change'};
-const HIDE=new Set(['material_id','mat_id','split','id','coord','acc','hold','stage']);
+const HIDE=new Set(['material_id','mat_id','split','id','coord','acc','hold','stage','avail']);
 const MONEY=new Set(['lp','value','cost']);
 function cell(c,r){const v=r[c];
   if(c==='sku'){const w=el('span',{class:'skuwrap'},el('a',{href:sfSearch(v),target:'_blank',rel:'noopener',title:'Find '+v+' in Salesforce'},v));w.append(el('button',{class:'trbtn',type:'button','data-sku':v,title:'Why is this here?','aria-label':'Why is '+v+' here?'},'ⓘ'));return w;}
@@ -564,6 +572,21 @@ function exportWoW(){const hubsH=[...new Set(['Total'].concat(...HIST.map(e=>Obj
   aoa.push(['Materials']);[['No Descriptions','nodesc'],['With Descriptions','desc'],['Missing Dimensions','dims'],['Missing ASP','asp'],['Total','total']].forEach(([l,k])=>aoa.push([l].concat(HIST.map(e=>e.mat&&e.mat[k]!=null?e.mat[k]:''))));
   exportXlsx('W_over_W_'+MT.data_date+'.xlsx',[{name:'W over W',aoa}]);}
 
+/* ---------- Data: the workbook's own rows ---------- */
+let DTV='inv';
+async function renderData(){const seg=$('#dt-seg'),host=$('#dt-tbl');seg.textContent='';host.textContent='';
+  const views=[['inv','Inventory units'],['mat','Materials in stock'],['ll','Listing lines']].filter(v=>v[0]!=='ll'||D.ll);
+  seg.append(el('div',{class:'seg'},...views.map(([k,l])=>el('button',{type:'button','aria-pressed':String(DTV===k),onclick:()=>{DTV=k;renderData();}},l))));
+  if(DTV==='inv'){$('#dt-lede').textContent='Every Finished Goods unit from the Inventory sheet, one row each, with where the dashboard counts it. Search, filter, sort by any column; the ⓘ explains a unit.';
+    host.append(el('div',{class:'more'},'Loading '+N(K.units)+' units…'));let U;try{U=await units();}catch(e){host.textContent='';host.append(el('div',{class:'more'},e.message));return;}
+    host.textContent='';const rows=U.filter(u=>!u.split).map(u=>Object.assign({},u,{dash_row:u.row}));
+    makeTable(host,{rows,cols:['sku','material','hub','stage','dash_row','acc','hold','lp','cost','age','bucket','plat','fam','restr','triage','desc','mod','mfr','pack'].filter(c=>c!=='desc'||rows.some(r=>r.desc)),filters:['hub','stage','bucket','fam','restr','mod'],tall:true,page:200,exportName:'Inventory_'+MT.data_date,sheet:'Inventory',placeholder:'Search SKU, material, platform…'});return;}
+  if(DTV==='mat'){$('#dt-lede').textContent='One row per material with Finished Goods units, from the Inventory and Material sheets.';
+    makeTable(host,{rows:D.materials.list,cols:['material','modality','manufacturer','units','available','value','aged','restricted','description'],filters:['modality','description','restricted'],tall:true,page:200,exportName:'Materials_'+MT.data_date,rowClick:r=>openUnits(r.material,u=>u.material===r.material&&!u.split)});return;}
+  $('#dt-lede').textContent='Every TPS listing line from the LL sheet.';
+  makeTable(host,{rows:D.ll.lines.rows.map(a=>Object.fromEntries(D.ll.lines.cols.map((c,i)=>[c,a[i]]))),filters:['open','status','type'],tall:true,page:200,exportName:'Listing_lines_'+MT.data_date});}
+Object.assign(LABEL,{acc:'Accessible qty',hold:'Hold qty',dash_row:'Dashboard row',stage:'Salesforce stage'});
+
 /* ---------- Changes: flag, agree, ship, check (same loop as Inventory Health) ---------- */
 const FB={on:false,me:null,items:[],users:[],loaded:false,err:null,view:'requests',filter:'active',kind:'',q:'',open:{},sel:{},cmt:{}};
 const KINDS={rule:'Rule / logic',filter:'Filter / view',action:'Action path',data:'Data looks wrong',explain:'Needs further explanation'};
@@ -593,7 +616,7 @@ function shotPicker(list){const wrap=el('div');const inp=el('input',{type:'file'
   wrap.paste=e=>{const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>/^image\//.test(f.type));if(fs.length){e.preventDefault();add(fs);}};wrap.append(drop,inp,thumbs);draw();return wrap;}
 function viewImg(src){const d=el('dialog',{style:'width:auto;max-width:96vw'});d.append(el('div',{class:'dh'},el('h3',null,'Screenshot'),el('button',{class:'btn',type:'button',onclick:()=>{d.close();d.remove();}},'Close')),el('img',{class:'imgview',src,alt:'Screenshot'}));d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();}
 const imgUrl=p=>'/api/feedback?img='+encodeURIComponent(p);
-const TABNAME={overview:'Overview',stages:'Stages',age:'Age',channels:'Channels',materials:'Materials',ll:'Listing Lines',wow:'Week over week',changes:'Changes'};
+const TABNAME={overview:'Overview',stages:'Stages',age:'Age',channels:'Channels',materials:'Materials',ll:'Listing Lines',wow:'Week over week',data:'Data',changes:'Changes'};
 function curTab(){const b=document.querySelector('nav.tabs button[aria-selected="true"]');return b?b.dataset.tab:'overview';}
 function liveFilters(){const out=[];TABLES.forEach(t=>{if(!t.host.isConnected)return;const inDlg=t.host.closest('dialog[open]');if(!inDlg&&!t.host.closest('section.tab.on'))return;const st=t.state();const fv=Object.fromEntries(Object.entries(st.fv).filter(([k,v])=>v));
   if(!st.q&&!Object.keys(fv).length)return;const h=inDlg?(inDlg.querySelector('.dh h3')||{}).textContent:((t.host.closest('.panel')||t.host).querySelector('h3')||{}).textContent;out.push({table:(h||'').trim().slice(0,80),search:st.q||'',filters:fv});});return out;}
@@ -790,7 +813,7 @@ async function checkLive(){if(UPD.state==='publishing')return;await depReady;con
 if(/^https?:$/.test(location.protocol)){checkLive();setInterval(checkLive,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkLive();});}
 
 /* ---------- tabs ---------- */
-const R={overview:renderOverview,stages:renderStages,age:renderAge,channels:renderChannels,materials:renderMaterials,ll:renderLL,wow:renderWoW,changes:renderChanges};const done={};
+const R={overview:renderOverview,stages:renderStages,age:renderAge,channels:renderChannels,materials:renderMaterials,ll:renderLL,wow:renderWoW,data:renderData,changes:renderChanges};const done={};
 function show(t){if(!R[t]||(t==='changes'&&!FB.on))t='overview';document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
   if(!done[t]||t==='changes'){R[t]();done[t]=1;}try{history.replaceState(null,'','#'+t);}catch(e){}window.scrollTo(0,0);}
 document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.tab)));

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.1 — Dec 18, 2026
+- Data tab: every Inventory unit (31k rows), materials in stock and listing lines, searchable, filterable and exportable.
+
 ## 1.0.0 — Dec 18, 2026
 - First version: the Product Dashboard workbook as a hosted dashboard, built like Inventory Health (sign-in, Update data → GitHub → Vercel, Why? panels, SKU look-up, Changes loop).
 - Tabs: Overview, Stages, Age, Channels, Materials, Listing Lines, Week over week, Changes.
