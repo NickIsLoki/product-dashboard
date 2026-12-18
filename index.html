@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#2E2621">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>reLink product dashboard</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#201A17;--panel:#2E2621;--sand:#372E28;--line:#4A3E3A;--ink:#FAF7F1;--body:#EFE9DA;--muted:#B3A99F;
+  --act:#F38637;--act-deep:#F7A564;--act-tint:#4A3326;--teal:#3FB7C3;--teal-deep:#6CCAD3;--teal-tint:#21393B;
+  --ok:#A6C75E;--ok-tint:#2A331C;--bad:#F38637;--bad-tint:#4A2E18;--warn:#F7A564;--warn-tint:#45301F;--bar:#3FB7C3;--bar-muted:#5A4E47;
+  --green:#90AD51;
+  color-scheme:dark;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--body);font-family:"Source Sans 3",Arial,Helvetica,sans-serif;font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums}
+a{color:var(--teal-deep)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:#2E2622;color:#FAF7F1;border-bottom:1px solid #4A3E3A}
+.bar-in{max-width:88rem;margin:0 auto;padding:.75rem 1.25rem 0;display:flex;flex-wrap:wrap;align-items:flex-end;gap:.25rem 1.5rem}
+.brand{display:flex;align-items:center;gap:.7rem;padding-bottom:.6rem}
+.logo{background:#FFFFFF;border-radius:10px;padding:5px 9px;display:inline-flex;align-items:center;height:40px}
+.logo img{height:28px;width:auto;display:block}
+.wm{font-size:1.5rem;font-weight:700;line-height:1;letter-spacing:.005em;display:inline-flex;align-items:center;height:40px}
+.wm .inv{color:var(--green)}.wm .hl{color:#F38637}
+.snap{font-size:.8rem;color:#CFC7B6;padding-bottom:.75rem}
+.spacer{flex:1}
+.bar-btn{background:transparent;border:1px solid #6B615C;color:#FAF7F1;font:inherit;font-size:.85rem;padding:.3rem .7rem;border-radius:6px;cursor:pointer;margin-bottom:.6rem}
+.bar-btn:hover{border-color:#FAF7F1}
+.bar-btn.cta{background:var(--act);border-color:var(--act);color:#2E2622;font-weight:700}.bar-btn.cta:hover{background:var(--act-deep);border-color:var(--act-deep)}
+.chip{display:inline-flex;align-items:center;gap:.4rem;align-self:flex-start;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:.12rem .6rem;border-radius:999px;color:var(--ink);white-space:nowrap}
+.chip .dot{width:.45rem;height:.45rem;border-radius:50%;display:inline-block}
+.chip.mut{background:var(--line)}.chip.mut .dot{background:var(--muted)}.chip.ok{background:var(--ok-tint)}.chip.ok .dot{background:var(--ok)}.chip.bad{background:var(--bad-tint)}.chip.bad .dot{background:var(--bad)}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:.05rem .55rem;font-size:.78rem;color:var(--muted);white-space:nowrap}
+.callout{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}.callout .why{display:block;color:var(--muted);font-size:.85rem;margin-top:.1rem}.callout.bad{border-left:4px solid var(--bad)}.callout .big{font-size:2rem;min-width:3.2rem;text-align:right}.callout>div:nth-child(2){flex:1;min-width:12rem}
+.bigrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1rem}.big{font-size:2.3rem;font-weight:300;line-height:1;color:var(--bad)}.big.ok{color:var(--ok)}.big.ink{color:var(--ink)}
+.wfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem}.wfc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.7rem .9rem}.wfh{font-weight:700;color:var(--ink);margin-bottom:.1rem;display:flex;gap:.5rem;align-items:baseline}.wfh .sub{font-weight:400;color:var(--muted);font-size:.8rem}.wfl{display:flex;gap:.6rem;align-items:flex-start;padding:.3rem 0;border-top:1px solid var(--line)}.wft{flex:1}.wft .why{display:block;color:var(--muted);font-size:.8rem}.wfn{color:var(--ink);font-size:1.05rem;min-width:4rem;text-align:right}.wfn.bad{color:var(--bad)}
+.wfn .linkbtn,.cellbtn{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.stat{display:flex;flex-direction:column;gap:.15rem}
+nav.tabs{max-width:88rem;margin:0 auto;padding:0 1.25rem;display:flex;gap:.25rem;overflow-x:auto}
+nav.tabs button{background:none;border:0;color:#CFC7B6;font:inherit;font-weight:600;font-size:.95rem;padding:.6rem .9rem .7rem;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:#FAF7F1;border-bottom-color:var(--act)}
+nav.tabs button:hover{color:#FAF7F1}
+main{max-width:88rem;margin:0 auto;padding:1.5rem 1.25rem 4rem}
+section.tab{display:none}section.tab.on{display:block}
+h1{font-weight:300;font-size:1.9rem;color:var(--ink);margin:0 0 .35rem;line-height:1.15}
+h1 b{font-weight:700;color:var(--act)}
+.lede{max-width:62rem;color:var(--body);margin:0 0 1.25rem;font-size:1.02rem}
+h2{font-weight:600;font-size:1.2rem;color:var(--ink);margin:2rem 0 .25rem}
+h3{font-weight:600;font-size:1.02rem;color:var(--ink);margin:0}
+.note{color:var(--muted);font-size:.86rem;margin:.2rem 0 .75rem;max-width:62rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:1rem}
+.stat{background:var(--panel);padding:.9rem 1rem}
+.stat .v{font-weight:300;font-size:2rem;color:var(--ink);line-height:1.05}
+.stat .k{font-size:.85rem;color:var(--body);margin-top:.2rem;font-weight:600}
+.stat .s{font-size:.78rem;color:var(--muted)}
+.stat.bad .v{color:var(--bad)}.stat.warn .v{color:var(--warn)}.stat.ok .v{color:var(--ok)}
+.stat.click{cursor:pointer}.stat.click:hover{background:var(--sand)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr));gap:1rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;min-width:0}
+.panel.flush{padding:0}
+select{max-width:100%}
+.panel .ph{padding:1rem 1.1rem .25rem}
+.tool{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.6rem 1.1rem;border-bottom:1px solid var(--line)}
+.tool input[type=search],.tool select,.dlg input{font:inherit;font-size:.88rem;padding:.35rem .55rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--body)}
+.tool input[type=search]{flex:1;min-width:12rem}
+.cnt{font-size:.82rem;color:var(--muted)}
+.btn{font:inherit;font-size:.86rem;font-weight:600;padding:.38rem .8rem;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:transparent;border-color:var(--act);color:var(--ink)}
+dialog .btn.primary{background:var(--act);border-color:var(--act);color:#2E2622}
+.btn.primary:hover{background:var(--act-tint)}
+dialog .btn.primary:hover{background:var(--act-deep);border-color:var(--act-deep);color:#2E2622}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--teal-deep);text-decoration:underline;cursor:pointer}
+.cellbtn{background:none;border:0;padding:0;font:inherit;cursor:pointer}
+.cellbtn:hover{color:var(--act-deep)}
+.tw{overflow:auto;max-height:32rem}
+.tw.tall{max-height:42rem} dialog .tw.tall{max-height:calc(90vh - 15rem);min-height:12rem}
+.tw.free{max-height:none}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th{position:sticky;top:0;background:var(--sand);color:var(--ink);text-align:left;font-weight:600;padding:.45rem .6rem;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none;z-index:1}
+th.n,td.n{text-align:right}
+th[aria-sort=ascending]::after{content:" ↑"}th[aria-sort=descending]::after{content:" ↓"}
+td{padding:.4rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+tr:hover td{background:color-mix(in srgb,var(--sand) 45%,transparent)}
+td.bar{position:relative;min-width:8rem}
+td.bar i{position:absolute;left:.6rem;top:30%;height:40%;background:var(--bar);opacity:.25;border-radius:2px}
+td.bar span{position:relative}
+.mx th{cursor:default}.mx th.hub{text-align:center;border-left:1px solid var(--line)}.mx td.first,.mx th.first{border-left:1px solid var(--line)}.mx td.tot,.mx th.tot{font-weight:700;color:var(--ink)}.mx tr.sum td{background:var(--sand);font-weight:700;color:var(--ink)}.mx td.lbl{white-space:nowrap;color:var(--ink)}.mx td.zero{color:var(--muted)}
+.mx td.lbl .why{display:block;color:var(--muted);font-size:.78rem;white-space:normal;max-width:22rem}
+.pill{display:inline-block;font-size:.76rem;font-weight:600;padding:.05rem .45rem;border-radius:999px;white-space:nowrap}
+.pill.bad{background:var(--bad-tint);color:var(--bad)}.pill.warn{background:var(--warn-tint);color:var(--warn)}.pill.ok{background:var(--ok-tint);color:var(--ok)}.pill.mut{background:var(--sand);color:var(--muted)}
+td.bad{color:var(--bad);font-weight:600}td.ok{color:var(--ok)}td.warn{color:var(--warn)}
+.more{padding:.6rem 1.1rem;font-size:.84rem;color:var(--muted);display:flex;gap:.75rem;align-items:center}
+.hb{display:grid;grid-template-columns:minmax(8rem,16rem) 1fr auto;gap:.35rem .75rem;align-items:center;font-size:.86rem}
+.hb .t{height:.8rem;background:var(--sand);border-radius:2px;overflow:hidden}
+.hb .t i{display:block;height:100%;background:var(--bar)}
+.hb .t i.bad{background:var(--act-deep)}.hb .t i.ok{background:var(--ok)}.hb .t i.mut{background:var(--bar-muted)}.hb .t i.warn{background:var(--warn)}
+.hb .v{text-align:right;color:var(--ink);font-weight:600}
+dialog{border:1px solid var(--line);border-radius:12px;padding:0;background:var(--panel);color:var(--body);width:min(96vw,82rem);max-height:90vh}
+dialog::backdrop{background:rgba(46,38,34,.55)}
+.dh{display:flex;align-items:center;gap:1rem;padding:1rem 1.1rem;border-bottom:1px solid var(--line)}
+.dh h3{flex:1;font-size:1.1rem}
+.toast{position:fixed;bottom:calc(1rem + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:#2E2622;color:#FAF7F1;padding:.55rem 1rem;border-radius:8px;font-size:.88rem;z-index:50;display:none;border:1px solid var(--line)}
+.banner{background:var(--teal-tint);color:var(--teal-deep);border-radius:8px;padding:.55rem .9rem;font-size:.86rem;margin-bottom:1rem;display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
+.whybtn{background:none;border:1px solid var(--line);color:var(--teal-deep);font:inherit;font-size:.76rem;font-weight:600;padding:.08rem .5rem;border-radius:999px;cursor:pointer;white-space:nowrap;vertical-align:middle;margin-left:.4rem}
+.whybtn:hover{border-color:var(--teal-deep)}
+.skuwrap{white-space:nowrap}.trbtn{background:none;border:0;color:var(--teal-deep);cursor:pointer;font:inherit;font-size:.8rem;padding:0 .15rem;margin-left:.2rem}
+.lookup{display:flex;gap:.35rem;margin-bottom:.6rem}.lookup input{font:inherit;font-size:.85rem;padding:.28rem .5rem;border-radius:6px;border:1px solid #6B615C;background:#3A312C;color:#FAF7F1;width:11.5rem}
+.lookup input::placeholder{color:#B3A99F}
+.wb{padding:1rem 1.1rem;display:grid;gap:1rem;max-width:62rem}.wb h4{margin:0 0 .3rem;font-size:.86rem;color:var(--ink);text-transform:uppercase;letter-spacing:.04em}
+.wb p{margin:.15rem 0;font-size:.92rem}.wb ul{margin:.2rem 0;padding-left:1.15rem;font-size:.9rem}.wb li{margin:.15rem 0}
+.srcs{width:100%;font-size:.84rem}.srcs td,.srcs th{padding:.3rem .5rem}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.75rem}.kv .panel{padding:.7rem .85rem}.kv dl{display:grid;grid-template-columns:auto 1fr;gap:.15rem .6rem;margin:.3rem 0 0;font-size:.85rem}.kv dt{color:var(--muted)}.kv dd{margin:0;color:var(--ink);word-break:break-word}
+.outc{display:grid;gap:.35rem}.outc div{font-size:.9rem;border-left:3px solid var(--act);padding:.2rem .6rem;background:var(--sand);border-radius:0 6px 6px 0}
+.tabbadge{display:inline-block;min-width:1.2rem;padding:0 .35rem;margin-left:.35rem;border-radius:999px;background:var(--act);color:#2E2622;font-size:.72rem;font-weight:700;line-height:1.2rem;text-align:center}
+.fb-form{padding:1rem 1.1rem;display:grid;gap:.7rem;max-width:46rem}.fb-form label{font-weight:600;font-size:.88rem;color:var(--ink)}
+.fb-form input[type=text],.fb-form input[type=date],.fb-form textarea,.fb-form select,.cmt textarea{font:inherit;font-size:.9rem;padding:.45rem .6rem;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--body);width:100%}
+.fb-form textarea,.cmt textarea{min-height:5.5rem;resize:vertical}
+.seg{display:flex;gap:.35rem;flex-wrap:wrap}.seg button{font:inherit;font-size:.84rem;font-weight:600;padding:.35rem .7rem;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.drop{border:2px dashed var(--line);border-radius:9px;padding:.9rem;text-align:center;color:var(--muted);font-size:.86rem;cursor:pointer}.drop.on{border-color:var(--act)}
+.thumbs{display:flex;gap:.5rem;flex-wrap:wrap}.thumbs figure{margin:0;display:grid;gap:.15rem;justify-items:center}.thumbs img{width:6rem;height:4.5rem;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:zoom-in}
+.ctx{font-size:.82rem;color:var(--muted);background:var(--sand);border-radius:7px;padding:.45rem .65rem}
+.fbitem{border-bottom:1px solid var(--line);padding:.85rem 1.1rem}.fbitem:last-child{border-bottom:0}.fbitem h3{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;cursor:pointer}
+.fbmeta{font-size:.8rem;color:var(--muted);margin-top:.15rem}.fbbody{margin-top:.6rem;display:grid;gap:.6rem;font-size:.92rem}.fbbody .txt{white-space:pre-wrap}
+.cmt{border-left:3px solid var(--line);padding:.25rem .7rem}.cmt .by{font-size:.8rem;color:var(--muted)}
+.notice{background:var(--act-tint);border:1px solid var(--act);border-radius:8px;padding:.6rem .8rem;font-size:.9rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.trend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem}.trend svg{width:100%;height:auto;display:block}.trend .lbl{font-size:.85rem;font-weight:600;color:var(--ink)}.trend .sub{font-size:.78rem;color:var(--muted)}
+.imgview{max-width:100%;max-height:80vh;display:block;margin:0 auto}
+.up{color:var(--ok)}.dn{color:var(--bad)}
+.ww td.sec{background:var(--bar-muted);color:var(--ink);font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}.ww td.lbl{white-space:nowrap;color:var(--ink);position:sticky;left:0;background:var(--panel)}.ww th:first-child{left:0;z-index:2}.ww td.seed,.ww th.seed{color:var(--muted)}.ww th.cur{color:var(--act)}
+@media (max-width:640px){header.bar{position:static}.bar-in{padding:.6rem .9rem 0;gap:.25rem .5rem}.brand{padding-bottom:.2rem}.wm{font-size:1.2rem;height:34px}.logo{height:34px}.logo img{height:23px}.snap{padding-bottom:.4rem}.bar-btn{font-size:.78rem;padding:.22rem .5rem;margin-bottom:.35rem}#sitebar{gap:.35rem!important}.lookup{width:100%}.lookup input{flex:1;width:auto}main{padding:1rem .9rem 3rem}.wb{padding:.8rem}.fbitem{padding:.75rem .85rem}.hb{grid-template-columns:7rem 1fr auto}h1{font-size:1.5rem}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in">
+    <div class="brand"><span class="logo"><img src="/logo.png" alt="reLink" width="83" height="28"></span><span class="wm"><span class="inv">product</span>&nbsp;<span class="hl">dashboard</span></span></div>
+    <div class="snap" id="snap">Loading…</div>
+    <div class="spacer"></div>
+    <form class="lookup" id="lookup" role="search"><input id="lookup-q" type="search" placeholder="Look up a SKU (Inv-00…)" aria-label="Look up a SKU"><button class="bar-btn" type="submit" style="margin:0">Why?</button></form>
+    <span id="sitebar" hidden style="gap:.5rem;flex-wrap:wrap"></span>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="stages" aria-selected="false">Stages</button>
+    <button role="tab" data-tab="age" aria-selected="false">Age</button>
+    <button role="tab" data-tab="channels" aria-selected="false">Channels</button>
+    <button role="tab" data-tab="materials" aria-selected="false">Materials</button>
+    <button role="tab" data-tab="ll" aria-selected="false">Listing Lines</button>
+    <button role="tab" data-tab="wow" aria-selected="false">Week over week</button>
+    <button role="tab" data-tab="changes" aria-selected="false" hidden id="tab-btn-changes">Changes<span class="tabbadge" id="chg-badge" hidden></span></button>
+  </nav>
+</header>
+<main>
+  <div class="banner" id="boot">Loading the latest data…</div>
+  <div class="banner" id="newdata" hidden role="alert" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(1rem + env(safe-area-inset-bottom,0px));z-index:60;max-width:min(94vw,46rem);box-shadow:0 6px 24px rgba(0,0,0,.25);margin:0"><span id="newdata-t">Newer data has been published.</span><button class="btn primary" type="button" onclick="location.reload()">Reload now</button></div>
+
+  <section class="tab on" id="tab-overview" role="tabpanel">
+    <h1>Overview <b id="ov-units"></b> <button class="whybtn" data-why="sources">Which reports?</button> <button class="whybtn" data-why="simple">How this page works</button></h1>
+    <p class="lede" id="ov-lede"></p>
+    <div class="stats" id="ov-stats"></div>
+    <h2>By hub <button class="whybtn" data-why="hubs">Why?</button></h2>
+    <p class="note">Each hub’s stock at a glance. Click any underlined number for its units.</p>
+    <div class="wfg" id="ov-hubs"></div>
+    <h2>Since the last update <button class="whybtn" data-why="trend">Why?</button></h2>
+    <p class="note" id="ov-cmp-note"></p>
+    <div class="panel flush" id="ov-cmp"></div>
+    <div class="panel" style="margin-top:1rem"><div class="trend" id="ov-trend"></div></div>
+  </section>
+
+  <section class="tab" id="tab-stages" role="tabpanel">
+    <h1>Stages <b>where every unit is</b></h1>
+    <p class="lede">Every Finished Goods unit in Salesforce, by stage and hub — the Stage block of the Product Dashboard workbook. Held units are split out of Available onto their own row.</p>
+    <h2>Stage by hub <button class="whybtn" data-why="stage">Why?</button></h2>
+    <div class="panel flush" id="st-mx"></div>
+    <h2>Triage queues <button class="whybtn" data-why="triage">Why?</button></h2>
+    <p class="note">Units sitting on a triage placeholder material (any stage but Shipping). These have no list price until they’re identified.</p>
+    <div class="panel flush" id="st-tri"></div>
+  </section>
+
+  <section class="tab" id="tab-age" role="tabpanel">
+    <h1>Age <b>how long available stock has waited</b></h1>
+    <p class="lede" id="ag-lede"></p>
+    <h2>Age by hub <button class="whybtn" data-why="age">Why?</button></h2>
+    <div class="panel flush" id="ag-mx"></div>
+    <div class="grid2" style="margin-top:1rem">
+      <div class="panel"><h3>List value by age</h3><p class="note">Available stock at reLink list price.</p><div id="ag-bars"></div></div>
+      <div class="panel"><h3>Share aged 120+ days, by hub</h3><p class="note">Click a hub for its 120+ units.</p><div id="ag-hub"></div></div>
+    </div>
+    <h2>Aged stock by modality <button class="whybtn" data-why="modality">Why?</button></h2>
+    <div class="panel flush" id="ag-mod"></div>
+  </section>
+
+  <section class="tab" id="tab-channels" role="tabpanel">
+    <h1>Channels <b>where available stock is set to sell</b></h1>
+    <p class="lede">What Salesforce’s Listing Platforms say about each available unit. Whether a unit is actually live on Shopify or eBay is checked on the <a href="https://relink-inventory-health.vercel.app" target="_blank" rel="noopener">Inventory Health dashboard</a>.</p>
+    <h2>Channel family by hub <button class="whybtn" data-why="family">Why?</button></h2>
+    <div class="panel flush" id="ch-fam"></div>
+    <h2>Assigned to each platform <button class="whybtn" data-why="platforms">Why?</button></h2>
+    <p class="note">A unit with several platforms counts once on each, so these don’t add up to the total.</p>
+    <div class="panel flush" id="ch-plat"></div>
+    <h2>Listing Platforms, exactly as set <button class="whybtn" data-why="combos">Why?</button></h2>
+    <p class="note">The Channel block of the workbook: one row per combination of platforms.</p>
+    <div class="panel flush" id="ch-mx"></div>
+    <h2>eBay restricted <button class="whybtn" data-why="restricted">Why?</button></h2>
+    <div class="panel flush" id="ch-res"></div>
+  </section>
+
+  <section class="tab" id="tab-materials" role="tabpanel">
+    <h1>Materials <b>descriptions, dimensions and ASP</b></h1>
+    <p class="lede" id="mt-lede"></p>
+    <div class="stats" id="mt-stats"></div>
+    <h2>Materials in stock <button class="whybtn" data-why="materials">Why?</button></h2>
+    <p class="note">One row per material with Finished Goods units. Sort by value to see which missing descriptions matter most.</p>
+    <div class="panel flush" id="mt-list"></div>
+    <div class="grid2" style="margin-top:1rem">
+      <div class="panel flush"><div class="ph"><h3>By modality</h3><p class="note">Available stock.</p></div><div id="mt-mod"></div></div>
+      <div class="panel flush"><div class="ph"><h3>By manufacturer</h3><p class="note">Available stock, top 300 by value.</p></div><div id="mt-mfr"></div></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-ll" role="tabpanel">
+    <h1>Listing Lines <b>TPS leads</b></h1>
+    <p class="lede" id="ll-lede"></p>
+    <div class="stats" id="ll-stats"></div>
+    <h2>Status by type <button class="whybtn" data-why="ll">Why?</button></h2>
+    <div class="panel flush" id="ll-mx"></div>
+    <h2>Every listing line</h2>
+    <p class="note">“Available qty” is how many units of the same material are available now — open leads with stock on hand are the ones to work.</p>
+    <div class="panel flush" id="ll-list"></div>
+  </section>
+
+  <section class="tab" id="tab-wow" role="tabpanel">
+    <h1>Week over week <b>the W over W sheet, kept going</b> <button class="whybtn" data-why="wow">Why?</button></h1>
+    <p class="lede" id="ww-lede"></p>
+    <div id="ww-seg" style="margin-bottom:1rem"></div>
+    <div class="panel"><div class="trend" id="ww-trend"></div></div>
+    <h2 id="ww-h"></h2>
+    <div class="panel flush" id="ww-tbl"></div>
+    <h2>Materials</h2>
+    <div class="panel flush" id="ww-mat"></div>
+  </section>
+
+  <section class="tab" id="tab-changes" role="tabpanel"><div id="chg-root"></div></section>
+</main>
+
+<dialog id="dlg"><div class="dh"><h3 id="dlg-t"></h3><span style="flex:1"></span><button class="btn" id="dlg-flag" type="button" hidden>⚑ Flag this</button><button class="btn" id="dlg-x" type="button">Close</button></div><div id="dlg-b"></div></dialog>
+<dialog id="dlg2"><div class="dh"><h3 id="dlg2-t"></h3><span id="dlg2-act"></span><button class="btn" id="dlg2-x" type="button">Close</button></div><div id="dlg2-b"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script src="/engine.js"></script>
+<script>
+/* The dashboard's data lives in /data (published by "Update data"); load it before the app starts. */
+window.__appData=(async()=>{const fail=m=>{const b=document.getElementById('boot');if(b){b.hidden=false;b.textContent=m;}return null;};
+  try{const r=await fetch('/data/appdata.json',{cache:'no-store',credentials:'same-origin'});
+    if(r.status===401||r.redirected||!/json/.test(r.headers.get('content-type')||'')){location.href='/login?next=/';return null;}
+    if(r.status===404)return fail('No data has been published yet. A signed-in member can add it with “Update data”.');
+    if(!r.ok)return fail('Couldn’t load the data (HTTP '+r.status+'). Reload the page to try again.');
+    const d=await r.json();const b=document.getElementById('boot');if(b)b.hidden=true;return d;}
+  catch(e){return fail('Couldn’t load the data: '+e.message+'. Reload the page to try again.');}})();
+</script>
+<script>
+(async function(){
+'use strict';
+const D=await window.__appData;
+if(!D)return;
+const MT=D.meta||{},K=D.kpi||{},HUBS=D.hubs||[],HK=HUBS.map(h=>h.key),HC=HK.concat('Total');
+const HFULL=Object.fromEntries(HUBS.map(h=>[h.key,h.full]));
+const START_TAB=(location.hash||'').slice(1);
+const $=s=>document.querySelector(s);
+const nf=new Intl.NumberFormat('en-US');
+const money=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+const N=v=>v==null||v===''||Number.isNaN(v)?'—':nf.format(v);
+const M=v=>v==null||Number.isNaN(v)?'—':money.format(v);
+const MK=v=>v==null?'—':Math.abs(v)>=1e6?'$'+(v/1e6).toFixed(2)+'M':Math.abs(v)>=1e4?'$'+Math.round(v/1e3)+'K':money.format(v);
+const pct=v=>v==null||!isFinite(v)?'—':(v*100).toFixed(1)+'%';
+const fmtD=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return d||'—';return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]+' '+(+m[3])+', '+m[1];};
+const CW={data_date:MT.data_date,kit:MT.engine};
+$('#snap').textContent=MT.snap||'';
+const SF='https://relinkmedical.lightning.force.com';
+const sfLink=(id,obj)=>!id||String(id).length!==18?null:SF+'/lightning/r/'+obj+'/'+encodeURIComponent(id)+'/view';
+const sfSearch=t=>SF+'/one/one.app#'+btoa(JSON.stringify({componentDef:'forceSearch:searchPageDesktop',attributes:{term:String(t),scopeMap:{type:'TOP_RESULTS'},groupId:'DEFAULT'},state:{}}));
+function toast(msg){const t=$('#toast');t.textContent=msg;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',3200);}
+function el(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(const[k,v]of Object.entries(attrs)){if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!=null)e.setAttribute(k,v);}for(const k of kids){if(k==null||k===false)continue;e.append(k.nodeType?k:document.createTextNode(k));}return e;}
+const btnEl=(label,fn,cls)=>el('button',{class:'btn'+(cls?' '+cls:''),type:'button',onclick:fn},label);
+const DLG2={open(title,body,act){const d=$('#dlg2');$('#dlg2-t').textContent=title;const b=$('#dlg2-b');b.textContent='';b.append(body);const a=$('#dlg2-act');a.textContent='';(act||[]).filter(Boolean).forEach(x=>a.append(x));if(!d.open)d.showModal();b.scrollTop=0;d.scrollTop=0;},close(){const d=$('#dlg2');if(d.open)d.close();}};
+$('#dlg2-x').addEventListener('click',()=>DLG2.close());$('#dlg-x').addEventListener('click',()=>$('#dlg').close());
+
+/* ---------- tables ---------- */
+const LABEL={sku:'SKU',material:'Material',hub:'Hub',row:'Stage',qty:'Qty',lp:'List price',value:'Value at list',cost:'Cost',age:'Age (days)',bucket:'Age bucket',plat:'Listing platforms',fam:'Channel family',restr:'eBay restricted',triage:'Triage',desc:'Has description',mod:'Modality',mfr:'Manufacturer',pack:'Packaging',
+  name:'Name',materials:'Materials',available:'Available qty',aged:'Aged 120+ qty',aged_share:'Aged share',units:'Units (all stages)',modality:'Modality',manufacturer:'Manufacturer',restricted:'eBay restricted',description:'Has description',
+  tps:'Listing line',status:'Status',type:'TPS type',in_stock:'Available qty',open:'Open / closed',lines:'Lines',total:'Total',platform:'Platform',channel:'Channel',metric:'',prev:'Previous',now:'Now',change:'Change'};
+const HIDE=new Set(['material_id','mat_id','split','id','coord','acc','hold','stage']);
+const MONEY=new Set(['lp','value','cost']);
+function cell(c,r){const v=r[c];
+  if(c==='sku'){const w=el('span',{class:'skuwrap'},el('a',{href:sfSearch(v),target:'_blank',rel:'noopener',title:'Find '+v+' in Salesforce'},v));w.append(el('button',{class:'trbtn',type:'button','data-sku':v,title:'Why is this here?','aria-label':'Why is '+v+' here?'},'ⓘ'));return w;}
+  if(c==='material'&&r.material_id){const u=sfLink(r.material_id,'LSC1__Material__c');return u?el('a',{href:u,target:'_blank',rel:'noopener'},v):v;}
+  if(c==='material'&&r.mat_id){const u=sfLink(r.mat_id,'LSC1__Material__c');return u?el('a',{href:u,target:'_blank',rel:'noopener'},v):v;}
+  if(MONEY.has(c))return v==null?'—':M(v);
+  if(c==='aged_share')return pct(v);
+  if(c==='desc'||c==='description')return v==='No'?el('span',{class:'pill warn'},'No'):v==='Yes'?el('span',{class:'pill ok'},'Yes'):(v||'—');
+  if(c==='status'&&r.tps)return el('span',{class:'pill '+(/^Closed Won/.test(v)?'ok':/^Closed|Inactive/.test(v)?'mut':'warn')},v);
+  if(typeof v==='number')return N(v);return v==null||v===''?'—':v;}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}catch(e){const ta=el('textarea',{style:'position:fixed;left:-9999px;top:0'});ta.value=t;(document.querySelector('dialog[open]')||document.body).append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}ta.remove();return ok;}}
+const uniq=list=>[...new Set(list.filter(Boolean))];
+async function copySkus(list){const u=uniq(list);if(!u.length){toast('No units to copy.');return;}const ok=await copyText(u.join(',\n'));toast(ok?'Copied '+N(u.length)+' inventory number'+(u.length>1?'s':'')+' — one per line, ready to paste.':'Couldn’t copy here — use Export instead.');}
+const TABLES=[];
+function makeTable(host,opt){
+  const data=opt.rows;let cols=opt.cols||Object.keys(data[0]||{}).filter(c=>!HIDE.has(c));
+  const numCols=new Set(cols.filter(c=>data.some(r=>typeof r[c]==='number')));
+  let sort=opt.sort||null,q='',fv={},limit=opt.page||150;TABLES.push({host,state:()=>({q,fv})});
+  const tool=el('div',{class:'tool'});let search=null;
+  if(opt.search!==false&&data.length>12){search=el('input',{type:'search',placeholder:opt.placeholder||'Search SKU, material or text','aria-label':'Search'});search.addEventListener('input',()=>{q=search.value.trim().toLowerCase();limit=opt.page||150;draw();});tool.append(search);}
+  (opt.filters||[]).forEach(f=>{const vals=[...new Set(data.map(r=>r[f]).filter(v=>v!=null&&v!==''))].sort();if(vals.length<2&&!(opt.preset&&opt.preset[f]))return;const s=el('select',{'aria-label':LABEL[f]||f},el('option',{value:''},'All '+(LABEL[f]||f).toLowerCase()));vals.forEach(v=>s.append(el('option',{value:v},v)));s.addEventListener('change',()=>{fv[f]=s.value;limit=opt.page||150;draw();});tool.append(s);if(opt.preset&&opt.preset[f]){s.value=opt.preset[f];fv[f]=opt.preset[f];}});
+  const cnt=el('span',{class:'cnt'});tool.append(cnt);
+  const hasSku=data.length>0&&'sku' in data[0];
+  if(hasSku)tool.append(el('button',{class:'btn',type:'button',title:'Copies the inventory numbers of the rows shown (after search and filters), one per line',onclick:()=>copySkus(filtered().map(r=>r.sku))},'Copy inventory numbers'));
+  if(opt.exportName){tool.append(el('span',{style:'flex:1'}));tool.append(el('button',{class:'btn',type:'button',onclick:()=>exportXlsx(opt.exportName+'.xlsx',[{name:opt.sheet||'Data',rows:filtered(),cols}])},'Export (.xlsx)'));}
+  const wrap=el('div',{class:'tw'+(opt.tall?' tall':'')});const tbl=el('table');const thead=el('thead');const tb=el('tbody');tbl.append(thead,tb);wrap.append(tbl);
+  const more=el('div',{class:'more'});
+  if(opt.toolbar!==false&&(search||(opt.filters||[]).length||opt.exportName||hasSku))host.append(tool);
+  host.append(wrap,more);
+  const hr=el('tr');cols.forEach(c=>{const th=el('th',{class:numCols.has(c)?'n':''},LABEL[c]||c);th.addEventListener('click',()=>{sort={c,d:sort&&sort.c===c&&sort.d==='desc'?'asc':'desc'};draw();});hr.append(th);});thead.append(hr);
+  const maxv={};(opt.bars||[]).forEach(c=>maxv[c]=Math.max(1,...data.map(r=>r[c]||0)));
+  function filtered(){let r=data;for(const[f,v]of Object.entries(fv))if(v)r=r.filter(x=>String(x[f])===v);if(q)r=r.filter(x=>cols.some(c=>x[c]!=null&&String(x[c]).toLowerCase().includes(q)));if(sort){const{c,d}=sort;const isN=numCols.has(c);r=r.slice().sort((a,b)=>{const va=a[c],vb=b[c];if(va==null||va==='')return 1;if(vb==null||vb==='')return -1;const x=isN?va-vb:String(va).localeCompare(String(vb));return d==='desc'?-x:x;});}return r;}
+  function draw(){
+    [...hr.children].forEach((th,i)=>th.setAttribute('aria-sort',sort&&sort.c===cols[i]?(sort.d==='desc'?'descending':'ascending'):'none'));
+    const r=filtered();tb.textContent='';
+    r.slice(0,limit).forEach(x=>{const tr=el('tr');if(opt.rowClick){tr.style.cursor='pointer';tr.addEventListener('click',e=>{if(e.target.closest('a,button'))return;opt.rowClick(x);});}cols.forEach(c=>{const td=el('td',{class:numCols.has(c)?'n':''});
+      if(opt.bars&&opt.bars.includes(c)&&typeof x[c]==='number'){td.className='n bar';const i=el('i');i.style.width=(Math.max(0,x[c])/maxv[c]*45).toFixed(1)+'%';const v=cell(c,x);td.append(i,el('span',null,v));}
+      else{const v=cell(c,x);td.append(v.nodeType?v:document.createTextNode(v));}
+      if(opt.tone){const t=opt.tone(c,x);if(t)td.classList.add(t);}
+      tr.append(td);});tb.append(tr);});
+    cnt.textContent=N(r.length)+(r.length===data.length?' rows':' of '+N(data.length)+' rows');
+    more.textContent='';if(r.length>limit){more.append('Showing '+N(limit)+' of '+N(r.length)+'.');more.append(el('button',{class:'linkbtn',type:'button',onclick:()=>{limit+=500;draw();}},'Show 500 more'));}
+    else if(!r.length)more.append(q||Object.values(fv).some(Boolean)?'No rows match. Clear the search or filters.':'Nothing here.');}
+  draw();return{redraw:draw,filtered};}
+function stats(host,items){host.textContent='';items.forEach(i=>{const s=el('div',{class:'stat '+(i.c||'')+(i.fn?' click':''),role:i.fn?'button':null,tabindex:i.fn?'0':null},i.chip?el('span',{class:'chip '+i.chip[1]},el('span',{class:'dot'}),i.chip[0]):null,el('div',{class:'v'},typeof i.v==='number'?N(i.v):i.v),el('div',{class:'k'},i.k),i.s?el('div',{class:'s'},i.s):null);if(i.fn){s.addEventListener('click',i.fn);s.addEventListener('keydown',e=>{if(e.key==='Enter')i.fn();});}host.append(s);});}
+function hbars(host,items,fmt){host.textContent='';const m=Math.max(1,...items.map(i=>i.v));const g=el('div',{class:'hb'});items.forEach(i=>{const lab=i.fn?el('button',{class:'linkbtn',type:'button',style:'text-align:left',onclick:i.fn},i.l):el('span',null,i.l);const t=el('div',{class:'t'});const b=el('i',{class:i.c||''});b.style.width=(Math.max(0,i.v)/m*100).toFixed(1)+'%';t.append(b);g.append(lab,t,el('span',{class:'v'},i.t!=null?i.t:(fmt||N)(i.v)));});host.append(g);}
+async function exportXlsx(filename,sheets){
+  if(typeof XLSX==='undefined'){toast('Excel library did not load — check your connection and reload.');return;}
+  const wb=XLSX.utils.book_new();
+  sheets.forEach(s=>{let ws;if(s.aoa)ws=XLSX.utils.aoa_to_sheet(s.aoa);else{const cols=s.cols||Object.keys(s.rows[0]||{});const aoa=[cols.map(c=>LABEL[c]||c)].concat(s.rows.map(r=>cols.map(c=>r[c]??'')));ws=XLSX.utils.aoa_to_sheet(aoa);ws['!autofilter']={ref:ws['!ref']};}
+    if(ws['!ref']){const n=XLSX.utils.decode_range(ws['!ref']).e.c+1;ws['!cols']=Array.from({length:n},(_,i)=>({wch:i?14:28}));}XLSX.utils.book_append_sheet(wb,ws,s.name.slice(0,31));});
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array',compression:true});saveBlob(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),filename);toast('Saved '+filename);}
+function saveBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}
+
+/* ---------- units (loaded the first time a list or a trace is opened) ---------- */
+let UP=null;
+function units(){if(UP)return UP;UP=(async()=>{const r=await fetch('/data/units.b64',{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw new Error('Couldn’t load the unit list (HTTP '+r.status+').');
+  if(typeof DecompressionStream==='undefined')throw new Error('This browser can’t open unit lists — use a current Chrome, Edge, Safari or Firefox.');
+  const bin=Uint8Array.from(atob((await r.text()).trim()),c=>c.charCodeAt(0));const j=JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  const S=j.s,str=new Set(j.strs),C=j.cols;return j.r.map(a=>{const o={};C.forEach((c,i)=>{o[c]=str.has(c)?S[a[i]]:a[i];});o.restr=o.restr?'Yes':'No';o.split=!!o.split;o.value=Math.round(o.qty*o.lp*100)/100;o.avail=o.row==='Available'&&o.acc>0;o.age=o.age==null?null:o.age;return o;});})();UP.catch(()=>{UP=null;});return UP;}
+const UNITCOLS=['sku','material','hub','row','qty','lp','value','cost','age','bucket','plat','fam','restr','triage','desc','mod','mfr'];
+async function openUnits(title,fn,opt){let U;try{U=await units();}catch(e){toast(e.message);return;}const rows=U.filter(fn);
+  const d=$('#dlg');const fl=$('#dlg-flag');fl.hidden=!FB.on;if(!fl.dataset.w){fl.dataset.w=1;fl.addEventListener('click',()=>openFlag({}));}
+  $('#dlg-t').textContent=title+' — '+N(rows.length)+' unit'+(rows.length===1?'':'s');const b=$('#dlg-b');b.textContent='';
+  const cols=UNITCOLS.filter(c=>c!=='desc'||rows.some(r=>r.desc));
+  makeTable(b,Object.assign({rows,cols,filters:['hub','row','bucket','fam','mod'],exportName:title.replace(/[^\w]+/g,'_').replace(/^_|_$/g,'')+'_'+(MT.data_date||''),sheet:'Units',tall:true,sort:{c:'value',d:'desc'}},opt||{}));d.showModal();}
+const inHub=h=>u=>h==='Total'||u.hub===h;
+
+/* ---------- matrix: rows × hubs, Qty / List price / Cost ---------- */
+const MSTATE={};
+const MEAS=[['q','Qty',0],['p','List price',1],['c','Cost',2]];
+function matrix(host,rows,opt){
+  host.textContent='';const id=opt.id;let m=MSTATE[id]||opt.measure||'q';
+  const keep=opt.keepZero?rows:rows.filter(r=>r.cells.Total[3]>0);
+  const top=el('div',{class:'tool'},el('div',{class:'seg',role:'group','aria-label':'Measure'},...MEAS.concat([['all','All three']]).map(([k,l])=>el('button',{type:'button','aria-pressed':String(m===k),onclick:()=>{MSTATE[id]=k;matrix(host,rows,opt);}},l))),el('span',{class:'cnt'},opt.caption||''),el('span',{style:'flex:1'}),
+    el('button',{class:'btn',type:'button',onclick:()=>exportMatrix(opt.title||id,keep,opt)},'Export (.xlsx)'));
+  const t=el('table',{class:'mx'});const th=el('thead');const tb=el('tbody');t.append(th,tb);
+  const ms=m==='all'?MEAS:MEAS.filter(x=>x[0]===m);
+  if(m==='all'){th.append(el('tr',null,el('th',null,''),...HC.map(h=>el('th',{class:'hub'+(h==='Total'?' tot':''),colspan:'3',title:HFULL[h]||h},h))));}
+  th.append(el('tr',null,el('th',null,opt.label||''),...HC.flatMap(h=>ms.map(([k,l],i)=>el('th',{class:'n'+(i===0?' first':'')+(h==='Total'?' tot':''),title:HFULL[h]||h},m==='all'?l:h)))));
+  const fmt=(k,v)=>k==='q'?N(v):MK(v);
+  const sum={};
+  keep.forEach(r=>{const tr=el('tr');const nm=opt.rowName?opt.rowName(r.key):r.key;tr.append(el('td',{class:'lbl'},nm,opt.rowWhy&&opt.rowWhy(r.key)?el('span',{class:'why'},opt.rowWhy(r.key)):null));
+    HC.forEach(h=>{const c=r.cells[h];ms.forEach(([k,,i],j)=>{const v=c[i];sum[h+k]=(sum[h+k]||0)+v;const td=el('td',{class:'n'+(j===0?' first':'')+(h==='Total'?' tot':'')+(!c[3]?' zero':'')});
+      if(c[3]&&opt.match)td.append(el('button',{class:'cellbtn',type:'button',title:'Open these units',onclick:()=>openUnits(nm+' · '+(h==='Total'?'all hubs':h),u=>opt.match(u,r.key)&&inHub(h)(u))},fmt(k,v)));else td.append(fmt(k,v));tr.append(td);});});tb.append(tr);});
+  if(opt.sumRow!==false&&keep.length>1){const tr=el('tr',{class:'sum'},el('td',{class:'lbl'},opt.sumLabel||'Total'));HC.forEach(h=>ms.forEach(([k],j)=>tr.append(el('td',{class:'n'+(j===0?' first':'')},fmt(k,sum[h+k]||0)))));tb.append(tr);}
+  if(!keep.length)tb.append(el('tr',null,el('td',{colspan:String(1+HC.length*ms.length),class:'zero'},'Nothing here in this update.')));
+  host.append(top,el('div',{class:'tw free'},t));}
+function exportMatrix(title,rows,opt){const aoa=[[title].concat(...HC.map(h=>[HFULL[h]||h,'',''])),[opt.label||''].concat(...HC.map(()=>['Qty','reLink List Price','Cost']))];
+  rows.forEach(r=>aoa.push([opt.rowName?opt.rowName(r.key):r.key].concat(...HC.map(h=>r.cells[h].slice(0,3)))));exportXlsx(title.replace(/[^\w]+/g,'_')+'_'+(MT.data_date||'')+'.xlsx',[{name:title.slice(0,31),aoa}]);}
+
+/* ---------- explanations ---------- */
+const WD=D.why||{},ST=WD.steps||{};const SRC=Object.fromEntries((WD.sources||[]).map(x=>[x.key,x]));
+const AVAIL_RULE='Available stock = Finished Goods units in Stage Available with accessible quantity above 0, counted by accessible quantity. Units held for an order (hold quantity) are counted separately.';
+const VAL_RULE='List price = Inventory List Price × quantity. Cost = Specific Cost × quantity. Both are summed per hub; Total is all hubs together.';
+const WHY={
+  sources:{title:'Which reports',rule:['Everything comes from Salesforce: the inventory query (the workbook’s Inventory sheet), the materials list (Material sheet) and the listing lines (LL sheet). The W over W sheet was loaded once to start the week-over-week history.','Update data takes the workbook itself (.xlsb or .xlsx) or each sheet exported as .csv. Columns are found by their Salesforce API name or their report label.'],uses:'all'},
+  simple:{title:'How this page works',rule:['The Overview gives the headline numbers and one card per hub. Every underlined number opens the units behind it; every unit has an ⓘ that shows how it was counted.','Stages, Age and Channels are the three blocks of the original Product Dashboard sheet, by hub, with Qty, List price and Cost. Materials and Listing Lines are the two side tables. Week over week continues the W over W sheet with one column per update.','See something that looks wrong or unclear? Use “Flag this” in any Why? box, or ⚑ Flag in the top bar. It lands on the Changes tab.']},
+  hubs:{title:'By hub',rule:['A hub is the unit’s Warehouse in Salesforce, shortened (“ReLink Minor Hub ATL” → ATL). Units with no warehouse are mostly in Shipping or on a ship note.',AVAIL_RULE,'Aged 120+ = available units whose Age is 120 days or more. Triage counts units on a triage placeholder material, any stage but Shipping.'],steps:()=>[['Finished Goods units',ST.units],['…in Stage Available',ST.stage_available],['…with accessible quantity (available stock)',ST.avail_units],['…held for an order',ST.held_units,'warn'],['Units with no warehouse',ST.no_hub,'mut']],uses:[['inv','Warehouse Name, Stage, Accessible Quantity, Hold Quantity, Age, Inventory List Price, Specific Cost']]},
+  stage:{title:'Stage by hub',rule:['One row per Salesforce Stage, in the workbook’s order. Qty = accessible plus hold quantity (one per unit for nearly every unit).','“Hold for Order” isn’t a Salesforce stage: it’s units in Stage Available whose quantity is on hold. A unit with both accessible and held quantity is split across the two rows.',VAL_RULE],steps:()=>[['Rows in the inventory data',ST.rows],['Not Finished Goods (left out)',ST.not_fg,'mut'],['Finished Goods units',ST.units],['…Stage Available, accessible',ST.avail_units],['…Stage Available, held',ST.held_units,'warn']],uses:[['inv','Inventory Status, Stage, Accessible Quantity, Hold Quantity, Warehouse Name, Inventory List Price, Specific Cost']],limits:['Inventory that isn’t Finished Goods isn’t in the query, so it isn’t here.']},
+  triage:{title:'Triage queues',rule:['A unit is in a triage queue when its material is one of the placeholder materials: Awaiting Data Triage, Awaiting PM Triage, Rephotograph/Retriage (and the other “Awaiting …” placeholders when they have units). Units in Shipping are left out.','The query gives the material’s record ID, not its name, so the dashboard matches the eComm Title, which Salesforce fills with the material name.'],steps:()=>[['Units on a triage placeholder',ST.triage_by_title]],uses:[['inv','Material, eComm Title, Stage, Warehouse Name']],limits:['A unit whose eComm Title was edited by hand away from the material name could be missed.']},
+  age:{title:'Age by hub',rule:[AVAIL_RULE,'Age is the Salesforce Age field in days. Buckets: 0–30 (under 30), 30–60, 60–120, and 120+ (120 days or more).',VAL_RULE],steps:()=>[['Available units',ST.avail_units],['…with no Age',ST.no_age,'mut']],uses:[['inv','Age, Stage, Accessible Quantity, Warehouse Name, Inventory List Price, Specific Cost']]},
+  modality:{title:'Aged stock by modality',rule:['Available stock grouped by Material Modality. Aged = 120 days or more.'],uses:[['inv','Material Modality, Age, Accessible Quantity, Inventory List Price']]},
+  family:{title:'Channel family',rule:[AVAIL_RULE,'Each available unit gets one family from its Listing Platforms: Auction when any platform is Proxibid or an auction; otherwise Web when it carries RON Standard, an eBay Standard store, reLink Global or Online Manual Quantity Listing; Telesales only when Telesales is all it has; No listing platform when the field is empty.','The W over W sheet’s Web and Auction rows use the same families.'],uses:[['inv','Listing Platforms, Stage, Accessible Quantity']],limits:['Whether a unit is actually live on Shopify or eBay is not checked here — that’s the Inventory Health dashboard.']},
+  platforms:{title:'Assigned to each platform',rule:['Available units counted once on every platform in their Listing Platforms. RON Standard feeds Shopify (reLink.com); eBay reLink Standard feeds the eBay reLink store (owi); eBay Surgical Standard feeds eBay Surgical.'],uses:[['inv','Listing Platforms, Stage, Accessible Quantity']]},
+  combos:{title:'Listing Platforms, exactly as set',rule:[AVAIL_RULE,'One row per exact Listing Platforms value, as Salesforce stores it (platforms separated by “;”). (Blank) = no platform set.'],uses:[['inv','Listing Platforms']]},
+  restricted:{title:'eBay restricted',rule:[AVAIL_RULE,'Available units whose material is marked eBay Restricted in Salesforce. They can still sell on Shopify and by telesales.'],uses:[['inv','Material eBay Restricted, Stage, Accessible Quantity']]},
+  materials:{title:'Materials',rule:['Materials counts come from the Material export: a material has a description when Material Detail Description isn’t blank. Missing Dimension and Missing ASP are counted only when the export has a dimensions or ASP column.','Materials in stock joins inventory to materials by name (the unit’s eComm Title is the material name).'],steps:()=>{const m=D.mat||{};return [['Materials',m.total],['…with a description',m.desc,'ok'],['…without',m.nodesc,'bad']];},uses:[['mat','Name, Material Detail Description (+ dimensions / ASP columns when present)'],['inv','eComm Title, Material Modality, Manufacturer']],limits:()=>{const m=D.mat||{};const L=[];if(m.dims==null)L.push('The Material export has no dimensions column, so Missing Dimension can’t be counted. Add a packaged dimensions field to the export.');if(m.asp==null)L.push('The Material export has no ASP column, so Missing ASP can’t be counted. Add the ASP field to the export.');if(m.carried)L.push('This update didn’t include a Material export, so these counts are from '+fmtD(m.date)+'.');return L;}},
+  ll:{title:'Listing Lines',rule:['Every TPS listing line in the LL export, by Status and TPS Type. Open = any status that isn’t Closed or Inactive.','Available qty joins on the material name: how many units of that material are available now.'],uses:[['ll','Name, Status, TPS Type, Material name'],['inv','eComm Title, Stage, Accessible Quantity']],limits:()=>{const L=['The original sheet’s reConnect rows (Sold, Posted, Unable to reConnect) need a reConnect field that isn’t in the LL export.'];if(D.ll&&D.ll.carried)L.push('This update didn’t include the LL export, so these are from '+fmtD(D.ll.date)+'.');return L;}},
+  wow:{title:'Week over week',rule:['One column per update, per hub and in total — the same rows as the W over W sheet: Available inventory (Qty, Price, Cost), 90+ Days (available units aged 90 days or more), and Channel (Web, Auction, Awaiting Data Triage, eBay Restricted).','Weeks 17–35 are the W over W sheet’s own numbers, loaded once (grey columns). That sheet tracked ATL, Twinsburg and BAL only, so its Total doesn’t include STL, LA or Florida.','Running Update data again on the same data date replaces that day’s column.'],uses:[['wow','Every week column, as entered'],['inv','as for the other tabs']]},
+  trend:{title:'Since the last update',rule:['Each hub now, next to the previous column in the week-over-week history. When the only earlier columns are the W over W weeks, hubs that sheet didn’t track show no previous value.'],uses:[['inv','as for the other tabs']]}
+};
+function stepsBlock(items){const box=el('div');const m=Math.max(1,...items.map(i=>+i[1]||0));const gr=el('div',{class:'hb'});items.forEach(([l,v,c])=>{const t=el('div',{class:'t'});const b=el('i',{class:c||''});b.style.width=((+v||0)/m*100).toFixed(1)+'%';t.append(b);gr.append(el('span',null,l),t,el('span',{class:'v'},N(v)));});box.append(gr);return box;}
+function openWhy(id,ctx){const w=WHY[id];if(!w){toast('No explanation for this section yet.');return;}
+  const b=el('div',{class:'wb'});b.append(el('div',null,el('h4',null,'The rule'),...w.rule.map(p=>el('p',null,p))));
+  let st=null;try{st=typeof w.steps==='function'?w.steps():null;}catch(e){}
+  if(st&&st.length)b.append(el('div',null,el('h4',null,'Step by step, in this update'),stepsBlock(st)));
+  const uses=w.uses==='all'?(WD.sources||[]).map(x=>[x.key,'']):(w.uses||[]);
+  if(uses.length){const t=el('table',{class:'srcs'});t.append(el('thead',null,el('tr',null,el('th',null,'Report'),el('th',null,'Fields used'),el('th',{class:'n'},'Rows'))));const tb=el('tbody');
+    uses.forEach(([k,f])=>{const s=SRC[k]||{label:k};tb.append(el('tr',null,el('td',null,s.label,s.file?el('div',{class:'note',style:'margin:0'},s.file):null),el('td',null,f||'—'),el('td',{class:'n'},s.rows==null?'—':N(s.rows))));});t.append(tb);b.append(el('div',null,el('h4',null,'Which reports, which fields'),el('div',{class:'tw'},t)));}
+  const lim=typeof w.limits==='function'?w.limits():(w.limits||[]);if(lim.length)b.append(el('div',null,el('h4',null,'What it doesn’t show'),el('ul',null,...lim.map(x=>el('li',null,x)))));
+  b.append(el('p',{class:'note'},'Data date '+fmtD(MT.data_date)+' · engine '+(MT.engine||'—')+'. Open any unit’s ⓘ to see exactly where it landed.'));
+  DLG2.open('Why? — '+w.title,b,[FB.on?btnEl('This isn’t clear to me',()=>openFlag(Object.assign({section:id,section_title:w.title,kind:'explain'},ctx||{}))):null,FB.on?btnEl('Flag this',()=>openFlag(Object.assign({section:id,section_title:w.title},ctx||{})),'primary'):null]);}
+document.addEventListener('click',e=>{const w=e.target.closest('.whybtn[data-why]');if(w){e.preventDefault();e.stopPropagation();openWhy(w.dataset.why);return;}
+  const t=e.target.closest('.trbtn[data-sku]');if(t){e.preventDefault();e.stopPropagation();openTrace(t.dataset.sku);}});
+
+/* ---------- unit trace ---------- */
+function normSku(q){q=String(q||'').trim();const m=q.match(/^(?:inv[-\s]?)?0*(\d{1,8})$/i);if(m)return 'Inv-'+m[1].padStart(8,'0');return q;}
+function dl(pairs){const d=el('dl');pairs.forEach(([k,v])=>{if(v===undefined)return;d.append(el('dt',null,k),el('dd',null,v==null||v===''?'—':(v.nodeType?v:String(v))));});return d;}
+async function openTrace(q){const sku=normSku(q);let U;try{U=await units();}catch(e){toast(e.message);return;}
+  const all=U.filter(u=>u.sku.toLowerCase()===sku.toLowerCase());const b=el('div',{class:'wb'});
+  const acts=s=>[FB.on?btnEl('Flag this unit',()=>openFlag({section:'sku',section_title:'Unit trace',sku:s}),'primary'):null];
+  if(!all.length){b.append(el('p',null,sku+' isn’t a Finished Goods unit in this update.'),el('p',{class:'note'},'It may have shipped, been scrapped, or not be Finished Goods. '),el('a',{href:sfSearch(sku),target:'_blank',rel:'noopener'},'Search Salesforce for '+sku));DLG2.open('Why? — '+sku,b,acts(sku));return;}
+  const u=all.find(x=>!x.split)||all[0];const held=all.find(x=>x.split);
+  const mu=u.mat_id?sfLink(u.mat_id,'LSC1__Material__c'):null;
+  b.append(el('div',null,el('p',{style:'font-size:1.05rem;margin:0'},el('b',null,u.sku),' · ',u.material||'(no material)'),el('p',{class:'note',style:'margin:.2rem 0 0'},el('a',{href:sfSearch(u.sku),target:'_blank',rel:'noopener'},'Find it in Salesforce'),mu?' · ':null,mu?el('a',{href:mu,target:'_blank',rel:'noopener'},'Open the material'):null)));
+  const out=[['Stage',u.row+(u.row!==u.stage?' (Salesforce stage: '+u.stage+')':'')+' · qty '+N(u.qty)+(held?' · plus '+N(held.qty)+' on Hold for Order':'')],['Hub',HFULL[u.hub]||u.hub]];
+  if(u.avail){out.push(['Age',N(u.age)+' days → '+u.bucket+(u.age>=90?' · counts in 90+ Days':'')],['Channel family',u.fam+' — Listing Platforms: '+(u.plat||'(blank)')]);if(u.restr==='Yes')out.push(['eBay restricted','counts in eBay Restricted']);}
+  else out.push(['Not available stock','not in the Age, Channel or eBay restricted tables — only available units with accessible quantity are']);
+  if(u.triage)out.push(['Triage',u.triage]);if(u.desc)out.push(['Material description',u.desc==='Yes'?'has one':u.desc==='No'?'missing':'material not found in the Material export']);
+  b.append(el('div',null,el('h4',null,'Where it lands'),el('div',{class:'outc'},...out.map(o=>el('div',null,el('b',null,o[0]),' — ',o[1])))));
+  const kv=el('div',{class:'kv'});
+  kv.append(el('div',{class:'panel'},el('h3',null,'Salesforce'),dl([['Stage',u.stage],['Accessible qty',N(u.acc)],['Hold qty',N(u.hold)],['Warehouse',HFULL[u.hub]||u.hub],['Listing Platforms',u.plat],['Age (days)',N(u.age)],['Packaging',u.pack]])));
+  kv.append(el('div',{class:'panel'},el('h3',null,'Value'),dl([['reLink list price',M(u.lp)],['Specific cost',M(u.cost)],['Qty counted',N(u.qty)],['Value at list',M(u.value)]])));
+  kv.append(el('div',{class:'panel'},el('h3',null,'Material'),dl([['Material',u.material],['Modality',u.mod],['Manufacturer',u.mfr],['eBay restricted',u.restr],['Has description',u.desc||'—']])));
+  b.append(el('div',null,el('h4',null,'What Salesforce says'),kv),el('p',{class:'note'},'Data date '+fmtD(MT.data_date)+' · engine '+(MT.engine||'—')+'.'));
+  DLG2.open('Why? — '+u.sku,b,acts(u.sku));}
+$('#lookup').addEventListener('submit',e=>{e.preventDefault();const q=$('#lookup-q').value.trim();if(q)openTrace(q);});
+
+/* ---------- sparkline over the history (x = column order) ---------- */
+function spark(points,{money:isM}={}){const W=320,H=120,p={l:44,r:8,t:10,b:22};const vals=points.filter(x=>x.v!=null);if(vals.length<1)return el('p',{class:'note'},'No data yet.');
+  const ys=vals.map(x=>x.v);let lo=Math.min(...ys),hi=Math.max(...ys);if(lo===hi){lo-=1;hi+=1;}const pad=(hi-lo)*.12;lo-=pad;hi+=pad;
+  const n=points.length;const xs=i=>p.l+(n<2?(W-p.l-p.r)/2:i*(W-p.l-p.r)/(n-1));const y=v=>p.t+(1-(v-lo)/(hi-lo))*(H-p.t-p.b);
+  const NS='http://www.w3.org/2000/svg';const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');
+  const mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const[k,v]of Object.entries(a))e.setAttribute(k,v);svg.append(e);return e;};
+  const f=v=>isM?MK(v):N(Math.round(v));
+  [hi-pad,lo+pad].forEach(v=>{mk('line',{x1:p.l,x2:W-p.r,y1:y(v),y2:y(v),stroke:'var(--line)'});const t=mk('text',{x:p.l-4,y:y(v)+3,'text-anchor':'end','font-size':'9',fill:'var(--muted)'});t.textContent=f(v);});
+  let d='',pen=false;points.forEach((x,i)=>{if(x.v==null){pen=false;return;}d+=(pen?'L':'M')+xs(i).toFixed(1)+' '+y(x.v).toFixed(1);pen=true;});mk('path',{d,fill:'none',stroke:'var(--bar)','stroke-width':'2'});
+  points.forEach((x,i)=>{if(x.v==null)return;const c=mk('circle',{cx:xs(i),cy:y(x.v),r:3.2,fill:x.seed?'var(--panel)':'var(--bar)',stroke:'var(--bar)','stroke-width':'1.5'});const tt=document.createElementNS(NS,'title');tt.textContent=x.l+': '+f(x.v)+(x.seed?' (W over W sheet)':'');c.append(tt);});
+  const sh=l=>String(l).replace(/^Week /,'W').replace(/^(\d{4})-(\d{2})-(\d{2})$/,(m,a,b,c)=>b+'/'+c);
+  [0,n-1].filter((v,i,a)=>a.indexOf(v)===i).forEach(i=>{const t=mk('text',{x:xs(i),y:H-6,'text-anchor':i===0&&n>1?'start':'end','font-size':'9',fill:'var(--muted)'});t.textContent=sh(points[i].l);});
+  return svg;}
+
+/* ---------- Overview ---------- */
+const HIST=D.history||[];
+function prevEntry(){const cur=HIST.findIndex(e=>e.date===MT.data_date&&!e.seed);return cur>0?HIST[cur-1]:null;}
+function renderOverview(){
+  $('#ov-units').textContent=N(K.avail_qty)+' available units';
+  $('#ov-lede').textContent=`${MK(K.avail_price)} at reLink list price (${MK(K.avail_cost)} cost) across ${HK.filter(h=>h!=='No warehouse').length} hubs. ${N(K.aged_qty)} of them (${pct(K.aged_qty/K.avail_qty)}) have been in stock 120 days or more. ${N(K.hold_qty)} more are held for orders, ${N(K.recycle_qty)} are pending recycling and ${N(K.triage)} are waiting in a triage queue.`;
+  const A=u=>u.avail;
+  stats($('#ov-stats'),[
+    {v:K.avail_qty,k:'Available units',s:MK(K.avail_price)+' at list',fn:()=>openUnits('Available stock',A)},
+    {v:K.hold_qty,k:'Held for an order',s:MK(K.hold_price)+' at list',fn:()=>openUnits('Held for an order',u=>u.row==='Hold for Order')},
+    {v:K.aged_qty,k:'Aged 120+ days',s:pct(K.aged_qty/K.avail_qty)+' of available · '+MK(K.aged_price),c:'bad',chip:K.aged_qty/K.avail_qty>.35?['Over a third','bad']:['Under a third','ok'],fn:()=>openUnits('Aged 120+ days',u=>A(u)&&u.bucket==='120+')},
+    {v:K.recycle_qty,k:'Pending recycling',s:MK(K.recycle_price)+' at list',fn:()=>openUnits('Pending recycling',u=>u.row==='Pending Recycling')},
+    {v:K.triage,k:'In a triage queue',s:N(K.triage_data)+' awaiting data triage',c:K.triage?'warn':'',fn:()=>openUnits('In a triage queue',u=>!!u.triage&&!u.split&&u.stage!=='Shipping')},
+    {v:K.restricted_qty,k:'eBay restricted',s:pct(K.restricted_qty/K.avail_qty)+' of available',fn:()=>openUnits('eBay restricted',u=>A(u)&&u.restr==='Yes')},
+    {v:K.no_platform,k:'No listing platform',s:'available, nowhere to sell',c:K.no_platform?'bad':'',fn:()=>openUnits('No listing platform',u=>A(u)&&!u.plat)}]);
+  const host=$('#ov-hubs');host.textContent='';
+  (D.hub_cards||[]).forEach(c=>{const h=c.hub;const line=(t,v,fn,sub,bad)=>el('div',{class:'wfl'},el('span',{class:'wft'},t,sub?el('span',{class:'why'},sub):null),el('b',{class:'wfn'+(bad&&v?' bad':'')},v?el('button',{class:'linkbtn',type:'button',onclick:fn},N(v)):'0'));
+    const f=u=>u.hub===h;
+    host.append(el('div',{class:'wfc'},el('div',{class:'wfh'},h,el('span',{class:'sub'},HFULL[h]&&HFULL[h]!==h?HFULL[h]:'')),
+      line('Available',c.avail_q,()=>openUnits('Available · '+h,u=>f(u)&&u.avail),MK(c.avail_p)+' at list · '+MK(c.avail_c)+' cost'),
+      line('Held for an order',c.hold_q,()=>openUnits('Held for an order · '+h,u=>f(u)&&u.row==='Hold for Order')),
+      line('Aged 120+ days',c.aged_q,()=>openUnits('Aged 120+ · '+h,u=>f(u)&&u.avail&&u.bucket==='120+'),c.avail_q?pct(c.aged_q/c.avail_q)+' of available · '+MK(c.aged_p):'',true),
+      line('Pending recycling',c.recycle_q,()=>openUnits('Pending recycling · '+h,u=>f(u)&&u.row==='Pending Recycling')),
+      line('In a triage queue',c.triage,()=>openUnits('Triage · '+h,u=>f(u)&&!!u.triage&&!u.split&&u.stage!=='Shipping'),null,true),
+      line('eBay restricted',c.restricted,()=>openUnits('eBay restricted · '+h,u=>f(u)&&u.avail&&u.restr==='Yes')),
+      line('Shipping or on a ship note',c.ship_q,()=>openUnits('Shipping · '+h,u=>f(u)&&(u.stage==='Shipping'||u.stage==='Scanned to Ship Note')))));});
+  // since the last update
+  const P=prevEntry();const cur=HIST.find(e=>e.date===MT.data_date&&!e.seed);
+  $('#ov-cmp-note').textContent=P?'Compared with '+(P.seed?P.label+' from the W over W sheet':fmtD(P.date))+'.'+(P.seed?' That sheet tracked ATL, Twinsburg and BAL only.':''):'This is the first update — changes show from the next one.';
+  const cmpHost=$('#ov-cmp');cmpHost.textContent='';
+  if(cur){const R=HK.concat('Total').map(h=>{const a=h==='Total'?(P&&!P.seed?P.total:null):(P&&P.hubs||{})[h],b=h==='Total'?cur.total:cur.hubs[h];if(!b)return null;
+      return {hub:h,avail_prev:a?a.avail_q:null,avail_now:b.avail_q,avail_chg:a?b.avail_q-a.avail_q:null,value_now:b.avail_p,value_chg:a?Math.round(b.avail_p-a.avail_p):null,d90_prev:a?a.d90_q:null,d90_now:b.d90_q,triage_now:b.triage,triage_chg:a&&a.triage!=null?b.triage-a.triage:null};}).filter(Boolean);
+    Object.assign(LABEL,{avail_prev:'Available before',avail_now:'Available now',avail_chg:'Change',value_now:'Value now',value_chg:'Value change',d90_prev:'90+ days before',d90_now:'90+ days now',triage_now:'Awaiting data triage',triage_chg:'Change '});
+    MONEY.add('value_now');MONEY.add('value_chg');
+    makeTable(cmpHost,{rows:R,search:false,toolbar:false,tone:(c,r)=>/_chg$/.test(c)&&r[c]?(c==='triage_chg'?(r[c]>0?'bad':'ok'):(r[c]>0?'ok':'bad')):null});}
+  const tr=$('#ov-trend');tr.textContent='';const real=HIST.filter(e=>!e.seed);
+  const series=real.length>1?[['Available units','Total',e=>e.total&&e.total.avail_q],['Available value at list','Total',e=>e.total&&e.total.avail_p,1],['Aged 90+ days','Total',e=>e.total&&e.total.d90_q],['Awaiting data triage','Total',e=>e.total&&e.total.triage]].map(([l,h,f,m])=>[l,'all hubs, per update',real.map(e=>({l:e.label,v:f(e),seed:false})),m])
+    :['Twinsburg','ATL','BAL'].map(h=>[h+' — available units','weeks 17–35, then this update',HIST.map(e=>({l:e.label,v:(e.hubs[h]||{}).avail_q??null,seed:!!e.seed})),0]);
+  series.forEach(([l,sub,pts,m])=>{const last=pts.filter(x=>x.v!=null).slice(-1)[0];tr.append(el('div',null,el('div',{class:'lbl'},l+(last?' — '+(m?MK(last.v):N(last.v)):'')),el('div',{class:'sub'},sub),spark(pts,{money:m})));});
+}
+
+/* ---------- Stages / Age / Channels ---------- */
+const STAGE_WHY={'Hold for Order':'Stage Available, quantity on hold','Scanned to Ship Note':'on an outbound ship note','Active Auction Hold':'held for an auction'};
+function renderStages(){matrix($('#st-mx'),D.stage,{id:'stage',title:'Stage by hub',label:'Stage',keepZero:true,match:(u,k)=>u.row===k,rowWhy:k=>STAGE_WHY[k]});
+  matrix($('#st-tri'),D.triage,{id:'triage',title:'Triage queues',label:'Queue',keepZero:true,measure:'q',rowName:k=>'In '+k,match:(u,k)=>u.triage===k&&!u.split&&u.stage!=='Shipping'});}
+function renderAge(){$('#ag-lede').textContent=`Available stock by how long it has been in stock. Median age ${N(K.median_age)} days; ${pct(K.aged_qty/K.avail_qty)} of available units are 120 days or older, worth ${MK(K.aged_price)} at list.`;
+  matrix($('#ag-mx'),D.age,{id:'age',title:'Age by hub',label:'Age (days)',keepZero:true,match:(u,k)=>u.avail&&u.bucket===k});
+  hbars($('#ag-bars'),D.age.map(r=>({l:r.key+' days',v:r.cells.Total[1],t:MK(r.cells.Total[1])+' · '+N(r.cells.Total[0])+' units',c:r.key==='120+'?'bad':'',fn:()=>openUnits('Age '+r.key,u=>u.avail&&u.bucket===r.key)})));
+  const a=D.age.find(r=>r.key==='120+');hbars($('#ag-hub'),HK.filter(h=>(D.hub_cards.find(c=>c.hub===h)||{}).avail_q).map(h=>{const c=D.hub_cards.find(x=>x.hub===h);return {l:h,v:c.aged_q/c.avail_q,t:pct(c.aged_q/c.avail_q)+' · '+N(c.aged_q),c:'bad',fn:()=>openUnits('Aged 120+ · '+h,u=>u.hub===h&&u.avail&&u.bucket==='120+')};}));
+  const mh=$('#ag-mod');mh.textContent='';makeTable(mh,{rows:(D.materials.modality||[]).map(m=>({name:m.name,materials:m.materials,available:m.available,value:m.value,aged:m.aged,aged_share:m.available?m.aged/m.available:null})),bars:['value'],sort:{c:'aged',d:'desc'},exportName:'Aged_by_modality_'+MT.data_date,
+    rowClick:r=>openUnits('Aged 120+ · '+r.name,u=>u.avail&&u.bucket==='120+'&&(u.mod||'(blank)')===r.name)});
+  LABEL.name='Modality';}
+function renderChannels(){matrix($('#ch-fam'),D.family,{id:'fam',title:'Channel family',label:'Family',match:(u,k)=>u.avail&&u.fam===k});
+  const ph=$('#ch-plat');ph.textContent='';makeTable(ph,{rows:D.platforms.filter(p=>p.cells.Total[0]>0).map(p=>({platform:p.key,channel:p.channel,qty:p.cells.Total[0],value:p.cells.Total[1],cost:p.cells.Total[2],...Object.fromEntries(HK.map(h=>[h,p.cells[h][0]]))})),search:false,bars:['qty'],cols:['platform','channel','qty','value','cost'].concat(HK),
+    rowClick:r=>openUnits('Assigned to '+r.platform,u=>u.avail&&u.plat.split(';').map(x=>x.trim()).includes(r.platform))});
+  matrix($('#ch-mx'),D.channel,{id:'combo',title:'Listing Platforms',label:'Listing Platforms',match:(u,k)=>u.avail&&(u.plat||'(Blank)')===k});
+  matrix($('#ch-res'),D.restricted,{id:'restr',title:'eBay restricted',label:'',keepZero:true,sumRow:false,match:u=>u.avail&&u.restr==='Yes'});}
+
+/* ---------- Materials ---------- */
+function renderMaterials(){const m=D.mat;const L=D.materials;
+  $('#mt-lede').textContent=m?`${N(m.total)} materials in Salesforce; ${N(m.desc)} (${pct(m.desc/m.total)}) have a detail description. ${N(L.in_stock)} materials have Finished Goods units, and ${N(L.in_stock_nodesc)} of those with available stock have no description — ${N(K.nodesc_units)} available units.`+(m.carried?' Materials counts are from '+fmtD(m.date)+'.':''):'No Material export has been added yet — add the workbook or the Material export in Update data.';
+  stats($('#mt-stats'),m?[{v:m.total,k:'Materials'},{v:m.nodesc,k:'No descriptions',c:'bad',s:pct(m.nodesc/m.total)},{v:m.desc,k:'With descriptions',c:'ok'},{v:m.dims==null?'—':m.dims,k:'Missing dimension',s:m.dims==null?'not in the export':''},{v:m.asp==null?'—':m.asp,k:'Missing ASP',s:m.asp==null?'not in the export':''},{v:L.in_stock_nodesc,k:'In stock, no description',s:N(K.nodesc_units)+' available units',c:'bad',fn:()=>openUnits('Available, material has no description',u=>u.avail&&u.desc==='No')}]:[]);
+  const h=$('#mt-list');h.textContent='';makeTable(h,{rows:L.list,cols:['material','modality','manufacturer','units','available','value','aged','restricted','description'].filter(c=>c!=='description'||m),filters:['modality','description','restricted'],sort:{c:'value',d:'desc'},bars:['value'],exportName:'Materials_in_stock_'+MT.data_date,tall:true,placeholder:'Search material, modality or manufacturer',
+    rowClick:r=>openUnits(r.material,u=>u.material===r.material&&!u.split)});
+  LABEL.name='Name';const g=(host,rows,lab)=>{host.textContent='';makeTable(host,{rows:rows.map(r=>({name:r.name,materials:r.materials,available:r.available,value:r.value,aged:r.aged})),bars:['value'],sort:{c:'value',d:'desc'},placeholder:'Search '+lab.toLowerCase(),rowClick:r=>openUnits(lab+': '+r.name,u=>u.avail&&((lab==='Modality'?u.mod:u.mfr)||'(blank)')===r.name)});};
+  g($('#mt-mod'),L.modality,'Modality');g($('#mt-mfr'),L.manufacturer,'Manufacturer');}
+
+/* ---------- Listing Lines ---------- */
+function renderLL(){const L=D.ll;if(!L){$('#ll-lede').textContent='No listing lines export has been added yet — add the workbook or the LL export in Update data.';return;}
+  $('#ll-lede').textContent=`${N(L.total)} TPS listing lines: ${N(L.open)} open, ${N(L.won)} closed won, ${N(L.nosale)} closed no sale. ${N(L.with_stock)} are for a material with available stock right now.`+(L.carried?' From the '+fmtD(L.date)+' export.':'');
+  const rows=L.lines.rows.map(a=>Object.fromEntries(L.lines.cols.map((c,i)=>[c,a[i]])));
+  const sh=st=>()=>{DLG2.close();const d=$('#dlg');$('#dlg-t').textContent='Listing lines — '+st;const b=$('#dlg-b');b.textContent='';makeTable(b,{rows:rows.filter(r=>st==='Open'?r.open==='Open':r.status===st),filters:['type'],tall:true,sort:{c:'in_stock',d:'desc'},exportName:'Listing_lines_'+st.replace(/\W+/g,'_')});d.showModal();};
+  stats($('#ll-stats'),[{v:L.total,k:'Listing lines'},{v:L.open,k:'Open',c:'warn',fn:sh('Open')},{v:L.won,k:'Closed won',c:'ok',fn:sh('Closed Won')},{v:L.nosale,k:'Closed no sale',fn:sh('Closed No Sale')},{v:L.with_stock,k:'Material in stock now'}]);
+  const mh=$('#ll-mx');mh.textContent='';L.types.forEach(t=>LABEL[t]=t);makeTable(mh,{rows:L.matrix,cols:['status','total'].concat(L.types),search:false,toolbar:false,bars:['total']});
+  const lh=$('#ll-list');lh.textContent='';makeTable(lh,{rows,filters:['open','status','type'],sort:{c:'in_stock',d:'desc'},exportName:'Listing_lines_'+MT.data_date,tall:true,placeholder:'Search TPS number or material'});}
+
+/* ---------- Week over week ---------- */
+let WWH='Total';
+const WROWS=[['Available inventory'],['Qty','avail_q'],['Price','avail_p',1],['Cost','avail_c',1],['90+ Days'],['Qty','d90_q'],['Price','d90_p',1],['Cost','d90_c',1],['Channel'],['Web','web'],['Auction','auction'],['Awaiting Data Triage','triage'],['eBay Restricted','restricted'],['Also tracked here'],['Aged 120+ qty','aged_q'],['Pending recycling qty','recycle_q']];
+function renderWoW(){const hubsH=[...new Set(['Total'].concat(...HIST.map(e=>Object.keys(e.hubs||{}))))];const seeds=HIST.filter(e=>e.seed).length;
+  $('#ww-lede').textContent=(seeds?`${seeds} weeks from the workbook’s W over W sheet (${HIST.find(e=>e.seed).label}–${HIST.filter(e=>e.seed).slice(-1)[0].label}), then one column per update. `:'One column per update. ')+'Pick a hub; the newest column is on the right.';
+  const seg=$('#ww-seg');seg.textContent='';seg.append(el('div',{class:'seg'},...hubsH.map(h=>el('button',{type:'button','aria-pressed':String(WWH===h),title:HFULL[h]||h,onclick:()=>{WWH=h;renderWoW();}},h))));
+  const get=e=>WWH==='Total'?e.total:(e.hubs||{})[WWH];
+  $('#ww-h').textContent=(HFULL[WWH]||WWH)+(WWH==='Total'&&seeds?' — W over W weeks cover ATL, Twinsburg and BAL only':'');
+  const tr=$('#ww-trend');tr.textContent='';[['Available units','avail_q'],['Available value at list','avail_p',1],['90+ days','d90_q'],['Awaiting data triage','triage'],['eBay restricted','restricted']].forEach(([l,k,m])=>{const pts=HIST.map(e=>({l:e.label,v:get(e)&&get(e)[k]!=null?get(e)[k]:null,seed:!!e.seed}));const last=pts.filter(x=>x.v!=null).slice(-1)[0];tr.append(el('div',null,el('div',{class:'lbl'},l+(last?' — '+(m?MK(last.v):N(last.v)):'')),el('div',{class:'sub'},'hollow = W over W sheet'),spark(pts,{money:m})));});
+  const t=el('table',{class:'ww'});const th=el('tr',null,el('th',null,''),...HIST.map(e=>el('th',{class:'n'+(e.seed?' seed':'')+(e.date===MT.data_date&&!e.seed?' cur':''),title:e.seed?'From the W over W sheet':fmtD(e.date)},e.seed?e.label:fmtD(e.date))),el('th',{class:'n'},'Change'));t.append(el('thead',null,th));const tb=el('tbody');
+  WROWS.forEach(([l,k,m])=>{if(!k){tb.append(el('tr',null,el('td',{class:'sec',colspan:String(HIST.length+2)},el('span',{style:'position:sticky;left:.6rem'},l))));return;}const vals=HIST.map(e=>{const x=get(e);return x&&x[k]!=null?x[k]:null;});const nn=vals.map((v,i)=>[v,i]).filter(x=>x[0]!=null);const chg=nn.length>1?nn[nn.length-1][0]-nn[nn.length-2][0]:null;
+    tb.append(el('tr',null,el('td',{class:'lbl'},l),...vals.map((v,i)=>el('td',{class:'n'+(HIST[i].seed?' seed':'')},v==null?'':(m?M(v):N(v)))),el('td',{class:'n '+(chg>0?'up':chg<0?'dn':'')},chg==null?'—':(chg>0?'+':'')+(m?M(chg):N(chg)))));});
+  t.append(tb);const h=$('#ww-tbl');h.textContent='';h.append(el('div',{class:'tool'},el('span',{class:'cnt'},'Grey columns come from the W over W sheet.'),el('span',{style:'flex:1'}),btnEl('Export (.xlsx)',()=>exportWoW())),el('div',{class:'tw free',id:'ww-scroll'},t));
+  const sc=$('#ww-scroll');sc.scrollLeft=sc.scrollWidth;
+  const mt=el('table',{class:'ww'});mt.append(el('thead',null,el('tr',null,el('th',null,''),...HIST.map(e=>el('th',{class:'n'+(e.seed?' seed':'')},e.seed?e.label:fmtD(e.date))))));const mb=el('tbody');
+  [['No descriptions','nodesc'],['With descriptions','desc'],['Missing dimensions','dims'],['Missing ASP','asp'],['Total','total']].forEach(([l,k])=>mb.append(el('tr',null,el('td',{class:'lbl'},l),...HIST.map(e=>el('td',{class:'n'+(e.seed?' seed':'')},e.mat&&e.mat[k]!=null?N(e.mat[k]):'')))));mt.append(mb);
+  const mh=$('#ww-mat');mh.textContent='';mh.append(el('div',{class:'tw free',id:'ww-mscroll'},mt));const ms=$('#ww-mscroll');ms.scrollLeft=ms.scrollWidth;}
+function exportWoW(){const hubsH=[...new Set(['Total'].concat(...HIST.map(e=>Object.keys(e.hubs||{}))))];const aoa=[[MT.data_date].concat(HIST.map(e=>e.seed?e.label:e.date))];
+  hubsH.filter(h=>h!=='Total').concat('Total').forEach(h=>{aoa.push([HFULL[h]||h]);WROWS.forEach(([l,k])=>aoa.push([l].concat(k?HIST.map(e=>{const x=h==='Total'?e.total:(e.hubs||{})[h];return x&&x[k]!=null?x[k]:'';}):[])));});
+  aoa.push(['Materials']);[['No Descriptions','nodesc'],['With Descriptions','desc'],['Missing Dimensions','dims'],['Missing ASP','asp'],['Total','total']].forEach(([l,k])=>aoa.push([l].concat(HIST.map(e=>e.mat&&e.mat[k]!=null?e.mat[k]:''))));
+  exportXlsx('W_over_W_'+MT.data_date+'.xlsx',[{name:'W over W',aoa}]);}
+
+/* ---------- Changes: flag, agree, ship, check (same loop as Inventory Health) ---------- */
+const FB={on:false,me:null,items:[],users:[],loaded:false,err:null,view:'requests',filter:'active',kind:'',q:'',open:{},sel:{},cmt:{}};
+const KINDS={rule:'Rule / logic',filter:'Filter / view',action:'Action path',data:'Data looks wrong',explain:'Needs further explanation'};
+const STATUS={open:['Open','warn'],agreed:['Agreed','ok'],in_kit:['Being built','mut'],live:['Live — please check','bad'],done:['Done','ok'],reopened:['Reopened','warn']};
+const WHO=['Salesforce','Data Triage','Hubs / warehouse','Pricing','reLink — us','Not sure'];
+const seenKey=()=>'pdseen:'+(FB.me&&FB.me.uid||'');
+function seen(){try{return JSON.parse(localStorage.getItem(seenKey())||'{}');}catch(e){return {};}}
+function markSeen(id){try{const s=seen();s[id]=new Date().toISOString();localStorage.setItem(seenKey(),JSON.stringify(s));}catch(e){}}
+function needsMe(it){if(!FB.me)return false;const mine=it.by&&it.by.uid===FB.me.uid;if(it.status==='live'&&mine)return true;
+  const involved=mine||(it.comments||[]).some(c=>c.by&&c.by.uid===FB.me.uid);if(!involved)return false;const s=seen()[it.id]||'';return (it.comments||[]).some(c=>c.by&&c.by.uid!==FB.me.uid&&c.at>s);}
+function badge(){const n=FB.items.filter(needsMe).length;const b=$('#chg-badge');b.hidden=!n;b.textContent=n;}
+async function api(method,body){const r=await fetch('/api/feedback',{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store',credentials:'same-origin'});
+  let j=null;try{j=await r.json();}catch(e){}
+  if(!r.ok){const m=j&&(j.message||j.error)||('HTTP '+r.status);const e=new Error(r.status===401?'Your sign-in has expired — reload the page and sign in again.':m);e.status=r.status;throw e;}return j;}
+let fbBusy=0;
+async function fbLoad(force){if(!FB.on)return;if(!force&&(fbBusy||document.hidden||($('#dlg2').open&&$('#dlg2-b').querySelector('.fb-form'))||(document.activeElement&&/TEXTAREA|INPUT/.test(document.activeElement.tagName)&&document.activeElement.closest('#tab-changes'))))return;
+  try{const j=await api('GET');FB.items=j.items||[];FB.users=j.users||[];FB.loaded=true;FB.err=null;}catch(e){FB.err=e.message;}
+  badge();if($('#tab-changes').classList.contains('on'))renderChanges();}
+async function fbDo(action,payload,okMsg){fbBusy++;try{const j=await api('POST',Object.assign({action},payload));if(j&&j.items)FB.items=j.items;badge();if(okMsg)toast(okMsg);renderChanges();return j;}finally{fbBusy--;}}
+function readImg(file){return new Promise(res=>{if(!file||!/^image\//.test(file.type))return res(null);const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const max=1600;let w=im.width,h=im.height;if(w>max){h=Math.round(h*max/w);w=max;}const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(im,0,0,w,h);try{res(cv.toDataURL('image/jpeg',.85));}catch(e){res(null);}};im.onerror=()=>res(null);im.src=fr.result;};fr.onerror=()=>res(null);fr.readAsDataURL(file);});}
+function shotPicker(list){const wrap=el('div');const inp=el('input',{type:'file',accept:'image/*',multiple:'',hidden:''});
+  const drop=el('div',{class:'drop',tabindex:'0',role:'button'},'Paste a screenshot (Ctrl/⌘+V), drop images here, or click to choose');const thumbs=el('div',{class:'thumbs'});
+  const add=async files=>{for(const f of files){if(list.length>=6){toast('Up to 6 screenshots per item.');break;}const d=await readImg(f);if(d)list.push(d);}draw();};
+  const draw=()=>{thumbs.textContent='';list.forEach((src,i)=>thumbs.append(el('figure',null,el('img',{src,alt:'Screenshot '+(i+1),onclick:()=>viewImg(src)}),el('button',{class:'linkbtn',type:'button',onclick:()=>{list.splice(i,1);draw();}},'Remove'))));};
+  drop.addEventListener('click',()=>inp.click());drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click();}});inp.addEventListener('change',()=>{add([...inp.files]);inp.value='';});
+  ['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('on');}));['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('on');}));drop.addEventListener('drop',e=>add([...e.dataTransfer.files]));
+  wrap.paste=e=>{const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>/^image\//.test(f.type));if(fs.length){e.preventDefault();add(fs);}};wrap.append(drop,inp,thumbs);draw();return wrap;}
+function viewImg(src){const d=el('dialog',{style:'width:auto;max-width:96vw'});d.append(el('div',{class:'dh'},el('h3',null,'Screenshot'),el('button',{class:'btn',type:'button',onclick:()=>{d.close();d.remove();}},'Close')),el('img',{class:'imgview',src,alt:'Screenshot'}));d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();}
+const imgUrl=p=>'/api/feedback?img='+encodeURIComponent(p);
+const TABNAME={overview:'Overview',stages:'Stages',age:'Age',channels:'Channels',materials:'Materials',ll:'Listing Lines',wow:'Week over week',changes:'Changes'};
+function curTab(){const b=document.querySelector('nav.tabs button[aria-selected="true"]');return b?b.dataset.tab:'overview';}
+function liveFilters(){const out=[];TABLES.forEach(t=>{if(!t.host.isConnected)return;const inDlg=t.host.closest('dialog[open]');if(!inDlg&&!t.host.closest('section.tab.on'))return;const st=t.state();const fv=Object.fromEntries(Object.entries(st.fv).filter(([k,v])=>v));
+  if(!st.q&&!Object.keys(fv).length)return;const h=inDlg?(inDlg.querySelector('.dh h3')||{}).textContent:((t.host.closest('.panel')||t.host).querySelector('h3')||{}).textContent;out.push({table:(h||'').trim().slice(0,80),search:st.q||'',filters:fv});});return out;}
+function openFlag(ctx){ctx=ctx||{};const tab=curTab();const w=WHY[ctx.section];const listT=$('#dlg').open?$('#dlg-t').textContent:'';
+  const C={tab:TABNAME[tab]||tab,section:ctx.section||'',section_title:ctx.section_title||'',item:ctx.item||'',sku:ctx.sku||'',filters:liveFilters(),data_date:MT.data_date||'',kit:MT.engine||'',snapshot:MT.snap||'',rule:w?w.rule.join(' '):'',list:listT};
+  const st={kind:ctx.kind||'rule',shots:[]};
+  const auto=(listT?listT.replace(/\s+—\s+[\d,]+\s+units?$/,''):'')||ctx.section_title&&(ctx.sku?ctx.sku+' · '+ctx.section_title:ctx.section_title)||ctx.sku||C.tab;
+  const f=el('form',{class:'fb-form',novalidate:''});const seg=el('div',{class:'seg',role:'group','aria-label':'Kind of change'});
+  const title=el('input',{type:'text',id:'fb-title',maxlength:'140'});title.value=String(auto||'').slice(0,140);
+  const when=el('input',{type:'text',id:'fb-when',maxlength:'400'});const should=el('textarea',{id:'fb-should',maxlength:'2000'});
+  const who=el('select',{id:'fb-who'},el('option',{value:''},'— choose —'),...WHO.map(x=>el('option',{value:x},x)));
+  const kindLab=el('label',null,'What kind of change?');
+  const setHints=()=>{const q=st.kind==='explain';kindLab.textContent=q?'What is this about?':'What kind of change?';when.placeholder=q?'e.g. I don’t know what “Hold for Order” counts':'e.g. a unit in Pending Recycling still has a list price';should.placeholder=q?'e.g. explain it in a sentence on the page':'e.g. show recycling at $0, or flag it for Data Triage';};
+  const drawSeg=()=>{seg.textContent='';Object.entries(KINDS).forEach(([k,l])=>seg.append(el('button',{type:'button','aria-pressed':String(st.kind===k),onclick:()=>{st.kind=k;drawSeg();setHints();}},l)));};
+  const shots=shotPicker(st.shots);const err=el('p',{class:'note',style:'color:var(--bad);font-weight:600;margin:0',role:'alert'});
+  const where=[C.tab,C.section_title,C.sku,C.list].filter(Boolean).join(' › ');const sub=el('button',{class:'btn primary',type:'submit'},'Submit');setHints();
+  f.append(kindLab,seg,el('label',{for:'fb-title'},'Summary'),title,el('label',{for:'fb-when'},'When this happens'),when,el('label',{for:'fb-should'},'We should'),should,el('label',{for:'fb-who'},'Who does it'),who,el('label',null,'Screenshots'),shots,
+    el('div',{class:'ctx'},'Recorded with it: ',el('b',null,where||'this page'),C.filters.length?' · filters: '+C.filters.map(x=>x.table+': '+[x.search,...Object.values(x.filters)].filter(Boolean).join(', ')).join('; '):'',' · data date '+(C.data_date||'—')),el('div',{style:'display:flex;gap:.6rem;align-items:center'},sub,err));
+  drawSeg();const onPaste=e=>shots.paste(e);document.addEventListener('paste',onPaste);$('#dlg2').addEventListener('close',()=>document.removeEventListener('paste',onPaste),{once:true});
+  f.addEventListener('submit',async e=>{e.preventDefault();err.textContent='';
+    if(!title.value.trim()){err.textContent='Add a one-line summary.';title.focus();return;}
+    if(!when.value.trim()&&!should.value.trim()&&!st.shots.length){err.textContent='Say what happens or what we should do, or add a screenshot.';when.focus();return;}
+    if(st.shots.reduce((a,s)=>a+s.length,0)>3.4e6){err.textContent='The screenshots are too large together — remove one or two.';return;}
+    sub.disabled=true;sub.textContent='Submitting…';
+    try{await fbDo('create',{kind:st.kind,title:title.value.trim(),body:'',when:when.value.trim(),should:should.value.trim(),who:who.value,context:C,images:st.shots},'Flagged — it’s on the Changes tab.');DLG2.close();}
+    catch(x){err.textContent='Couldn’t submit: '+x.message+' Your text is still here.';sub.disabled=false;sub.textContent='Submit';}});
+  DLG2.open('Flag a change',f,[]);setTimeout(()=>(title.value?when:title).focus(),30);}
+function pill(k,map){const v=map[k]||[k,'mut'];return el('span',{class:'pill '+v[1]},v[0]);}
+const nameOf=u=>u&&u.name||'Someone';
+const when_=s=>{if(!s)return '';const d=new Date(s);return isNaN(d)?s:d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});};
+function itemCard(it){const open=!!FB.open[it.id];const att=needsMe(it);
+  const sel=el('input',{type:'checkbox','aria-label':'Select #'+it.n+' for export'});sel.checked=!!FB.sel[it.id];sel.addEventListener('click',e=>e.stopPropagation());sel.addEventListener('change',()=>{if(sel.checked)FB.sel[it.id]=1;else delete FB.sel[it.id];renderChanges();});
+  const h=el('h3',{role:'button',tabindex:'0','aria-expanded':String(open)},sel,el('span',{style:'font-size:1rem;font-weight:300'},'#'+it.n),pill(it.kind,Object.fromEntries(Object.entries(KINDS).map(([k,l])=>[k,[l,'mut']]))),el('span',null,it.title),pill(it.status,STATUS),att?el('span',{class:'pill bad'},'Needs you'):null);
+  const tog=()=>{FB.open[it.id]=!open;if(!open)markSeen(it.id);renderChanges();badge();};h.addEventListener('click',tog);h.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();tog();}});
+  const c=it.context||{};const card=el('div',{class:'fbitem',id:'fb-'+it.id},h,el('div',{class:'fbmeta'},nameOf(it.by)+' · '+when_(it.at)+' · '+[c.tab,c.section_title,c.sku].filter(Boolean).join(' › ')+((it.comments||[]).length?' · '+it.comments.length+' comment'+(it.comments.length>1?'s':''):'')));
+  if(!open)return card;const b=el('div',{class:'fbbody'});
+  if(it.status==='live')b.append(el('div',{class:'notice'},el('span',null,'Shipped with engine '+((it.shipped||{}).kit||'?')+' (data '+((it.shipped||{}).data_date||'?')+'). Does it work as agreed?'),btnEl('✓ Works',()=>fbDo('confirm',{id:it.id,works:true},'Marked done.'),'primary'),btnEl('✗ Still an issue',()=>{const n=prompt('What’s still wrong? (optional)');if(n===null)return;fbDo('confirm',{id:it.id,works:false,note:n},'Reopened.');})));
+  b.append(el('div',{class:'ctx'},el('b',null,'Where: '),[c.tab,c.section_title,c.list,c.sku].filter(Boolean).join(' › ')||'—',(c.filters||[]).length?el('div',null,'Filters: '+c.filters.map(x=>x.table+': '+[x.search,...Object.values(x.filters||{})].filter(Boolean).join(', ')).join('; ')):null,el('div',null,'Data date '+(c.data_date||'—')+' · engine '+(c.kit||'—')),c.section&&WHY[c.section]?el('button',{class:'linkbtn',type:'button',onclick:()=>openWhy(c.section)},'See the rule as it is today'):null,c.sku?el('button',{class:'linkbtn',type:'button',style:'margin-left:.8rem',onclick:()=>openTrace(c.sku)},'Open '+c.sku+'’s trace'):null));
+  if(it.body)b.append(el('div',{class:'txt'},it.body));
+  if(it.when||it.should||it.who)b.append(el('div',{class:'panel kv',style:'padding:.6rem .8rem;display:block'},dl([['When this happens',it.when],['We should',it.should],['Who does it',it.who]])));
+  if((it.images||[]).length)b.append(el('div',{class:'thumbs'},...it.images.map((p,i)=>el('img',{src:imgUrl(p),alt:'Screenshot '+(i+1),loading:'lazy',onclick:()=>viewImg(imgUrl(p))}))));
+  if(it.decision)b.append(el('div',{class:'panel',style:'padding:.6rem .8rem'},el('b',null,'Decision: '),it.decision));
+  const sSel=el('select',{'aria-label':'Status'},...Object.entries(STATUS).map(([k,[l]])=>el('option',{value:k},l)));sSel.value=it.status;
+  const dec=el('input',{type:'text',maxlength:'600',placeholder:'The decision, in a sentence (needed for Agreed)',value:it.decision||'',style:'flex:1;min-width:14rem;font:inherit;padding:.35rem .55rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--body)'});
+  const save=btnEl('Update',async()=>{const s=sSel.value;if(s==='agreed'&&!dec.value.trim()){toast('Write the decision in a sentence first.');dec.focus();return;}if(s===it.status&&dec.value.trim()===(it.decision||'')){toast('Nothing changed.');return;}try{await fbDo('status',{id:it.id,status:s,decision:dec.value.trim()},'Updated #'+it.n+'.');}catch(x){toast('Couldn’t update: '+x.message);}});
+  b.append(el('div',{class:'tool',style:'padding:0;border:0'},el('label',null,'Status '),sSel,dec,save,el('span',{style:'flex:1'}),btnEl('Delete',async()=>{if(!confirm('Delete #'+it.n+' “'+it.title+'”? This can’t be undone here (it stays in GitHub history).'))return;try{await fbDo('delete',{id:it.id},'Deleted #'+it.n+'.');}catch(x){toast('Couldn’t delete: '+x.message);}})));
+  const cm=el('div',{style:'display:grid;gap:.45rem'});(it.comments||[]).forEach(x=>cm.append(el('div',{class:'cmt'},el('div',{class:'by'},nameOf(x.by)+' · '+when_(x.at)),el('div',{class:'txt'},x.text))));
+  (it.log||[]).length&&cm.append(el('details',null,el('summary',{class:'note',style:'cursor:pointer'},'History'),el('ul',{class:'note'},...it.log.map(l=>el('li',null,when_(l.at)+' — '+nameOf(l.by)+': '+l.what)))));
+  const ta=el('textarea',{placeholder:'Add a comment…',maxlength:'4000','aria-label':'Comment on #'+it.n,style:'width:100%;font:inherit;padding:.45rem .6rem;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--body);min-height:4rem'});ta.value=FB.cmt[it.id]||'';ta.addEventListener('input',()=>{FB.cmt[it.id]=ta.value;});
+  const post=btnEl('Comment',async()=>{const t=ta.value.trim();if(!t){ta.focus();return;}post.disabled=true;try{await fbDo('comment',{id:it.id,text:t});delete FB.cmt[it.id];markSeen(it.id);}catch(x){toast('Couldn’t post: '+x.message);post.disabled=false;}});
+  b.append(el('div',null,el('h4',{style:'margin:.2rem 0 .4rem;font-size:.86rem;color:var(--ink)'},'Discussion'),cm,el('div',{class:'cmt',style:'border-left-color:var(--act);margin-top:.5rem'},ta,el('div',{style:'margin-top:.35rem'},post))));
+  card.append(b);return card;}
+function renderChanges(){const root=$('#chg-root');if(!FB.on)return;const keep=window.scrollY;root.textContent='';
+  root.append(el('h1',null,'Changes — ',el('b',null,'flag, agree, ship, check')),el('p',{class:'lede'},'Anything that should work differently: a rule, a view, or what to do when something shows up. Flag it from any “Why?” box or unit trace so the section and data are recorded, talk it through here, agree it, and it ships with an update. The person who raised it confirms it works.'));
+  if(FB.err)root.append(el('div',{class:'notice'},'Couldn’t load changes: '+FB.err,btnEl('Try again',()=>fbLoad(true))));
+  const mine=FB.items.filter(i=>i.status==='live'&&FB.me&&i.by&&i.by.uid===FB.me.uid);
+  if(mine.length)root.append(el('div',{class:'notice',style:'margin-bottom:1rem'},el('b',null,mine.length+' of yours shipped — please check: '),...mine.map(i=>el('button',{class:'linkbtn',type:'button',onclick:()=>{FB.open[i.id]=1;markSeen(i.id);renderChanges();}},'#'+i.n+' '+i.title))));
+  const seg=el('div',{class:'seg'},...[['requests','Requests'],['rules','Rules & action paths']].map(([k,l])=>el('button',{type:'button','aria-pressed':String(FB.view===k),onclick:()=>{FB.view=k;renderChanges();}},l)));
+  const nsel=Object.keys(FB.sel).filter(id=>FB.items.some(i=>i.id===id)).length;
+  root.append(el('div',{style:'display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem'},seg,el('span',{style:'flex:1'}),btnEl('+ Flag something',()=>openFlag({}),'primary'),FB.view==='requests'?btnEl('Export for Claude'+(nsel?' ('+nsel+')':''),()=>exportForClaude()):btnEl('Export rules (.md)',()=>exportRules())));
+  if(!FB.loaded&&!FB.err){root.append(el('p',{class:'note'},'Loading…'));return;}
+  if(FB.view==='rules'){renderRules(root);return;}
+  const FIL={active:['open','reopened','agreed','in_kit','live'],open:['open','reopened'],agreed:['agreed'],in_kit:['in_kit'],live:['live'],done:['done'],all:Object.keys(STATUS)};
+  const fs=el('div',{class:'seg'},...[['active','Active'],['open','Open'],['agreed','Agreed'],['in_kit','Being built'],['live','Live'],['done','Done'],['all','All']].map(([k,l])=>el('button',{type:'button','aria-pressed':String(FB.filter===k),onclick:()=>{FB.filter=k;renderChanges();}},l+' '+FB.items.filter(i=>FIL[k].includes(i.status)).length)));
+  const ks=el('select',{'aria-label':'Kind'},el('option',{value:''},'All kinds'),...Object.entries(KINDS).map(([k,l])=>el('option',{value:k},l)));ks.value=FB.kind;ks.addEventListener('change',()=>{FB.kind=ks.value;renderChanges();});
+  const qs=el('input',{type:'search',placeholder:'Search titles, text, SKUs',value:FB.q,'aria-label':'Search changes'});qs.addEventListener('input',()=>{FB.q=qs.value;clearTimeout(qs._t);qs._t=setTimeout(()=>{renderChanges();const n=$('#chg-root input[type=search]');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length);}},250);});
+  const panel=el('div',{class:'panel flush'},el('div',{class:'tool'},fs,ks,qs));const q=FB.q.trim().toLowerCase();
+  const list=FB.items.filter(i=>FIL[FB.filter].includes(i.status)&&(!FB.kind||i.kind===FB.kind)&&(!q||[i.title,i.body,i.when,i.should,i.decision,(i.context||{}).sku,(i.context||{}).section_title,...(i.comments||[]).map(c=>c.text)].join(' ').toLowerCase().includes(q))).sort((a,b)=>(needsMe(b)-needsMe(a))||b.n-a.n);
+  if(!list.length)panel.append(el('div',{class:'more'},FB.items.length?'Nothing matches. Try “All”.':'Nothing flagged yet. Use “Why?” on any section, or “+ Flag something”.'));
+  list.forEach(it=>panel.append(itemCard(it)));root.append(panel);if(keep)window.scrollTo(0,keep);}
+function renderRules(root){const done=FB.items.filter(i=>i.status==='done'&&i.decision);const agreed=FB.items.filter(i=>['agreed','in_kit','live'].includes(i.status)&&i.decision);
+  root.append(el('p',{class:'note'},'Every decision the team has confirmed, grouped by kind. Agreed-but-not-yet-shipped decisions are listed underneath.'));
+  Object.assign(LABEL,{n:'#',when:'When this happens',should:'We should',who:'Who',decision:'Decision',section:'Section'});
+  const sect=(title,items)=>{const p=el('div',{class:'panel flush',style:'margin-bottom:1rem'},el('div',{class:'ph'},el('h3',null,title)));if(!items.length){p.append(el('div',{class:'more'},'None yet.'));return p;}
+    const acts=items.filter(i=>i.kind==='action');const other=items.filter(i=>i.kind!=='action');
+    if(acts.length)makeTable(p,{rows:acts.map(i=>({n:'#'+i.n,when:i.when||i.title,should:i.should||i.decision,who:i.who||'—',decision:i.decision,section:(i.context||{}).section_title||''})),search:false});
+    other.forEach(i=>p.append(el('div',{class:'fbitem'},el('div',null,el('b',null,'#'+i.n+' · '+KINDS[i.kind]+' — '),i.decision),el('div',{class:'fbmeta'},[(i.context||{}).tab,(i.context||{}).section_title].filter(Boolean).join(' › ')+' · '+i.title))));return p;};
+  root.append(sect('Confirmed (done)',done),sect('Agreed, not yet confirmed',agreed));}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function makeZip(files){const enc=new TextEncoder();const parts=[],cen=[];let off=0;const now=new Date();const dt=((now.getFullYear()-1980)<<9|(now.getMonth()+1)<<5|now.getDate())&0xFFFF,tm=(now.getHours()<<11|now.getMinutes()<<5|(now.getSeconds()>>1))&0xFFFF;
+  files.forEach(f=>{const name=enc.encode(f.name);const data=typeof f.data==='string'?enc.encode(f.data):f.data;const crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);h.setUint16(28,0,true);parts.push(new Uint8Array(h.buffer),name,data);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint16(30,0,true);c.setUint16(32,0,true);c.setUint16(34,0,true);c.setUint16(36,0,true);c.setUint32(38,0,true);c.setUint32(42,off,true);cen.push(new Uint8Array(c.buffer),name);off+=30+name.length+data.length;});
+  const csize=cen.reduce((a,b)=>a+b.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csize,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'});}
+async function exportForClaude(){let ids=Object.keys(FB.sel).filter(id=>FB.items.some(i=>i.id===id));
+  if(!ids.length){ids=FB.items.filter(i=>['agreed','reopened'].includes(i.status)).map(i=>i.id);if(!ids.length){toast('Tick the items to export, or agree some first.');return;}}
+  const items=FB.items.filter(i=>ids.includes(i.id)).sort((a,b)=>a.n-b.n);const files=[];const L=[];
+  L.push('# Change requests — reLink Product Dashboard','',`Exported ${new Date().toLocaleString('en-US')} by ${nameOf(FB.me)} · ${items.length} item${items.length>1?'s':''} · live data date ${MT.data_date||'?'} (engine ${MT.engine||'?'})`,'','## How to handle this','',
+   '- These come from the dashboard’s Changes tab. The site is the GitHub repo NickIsLoki/product-dashboard (Vercel).','- engine.js holds the logic, index.html the app and its “Why?” text. Run tests/run.cjs on the latest workbook and explain every figure that moves.','- Bump ENGINE_VERSION, list the item numbers in CHANGELOG.md, and deliver the changed files. The next Update data ticks these items as shipped.','- If an item is ambiguous, ask one clarifying question before building it.','','## Items');
+  for(const it of items){const c=it.context||{};L.push('',`### #${it.n} · ${KINDS[it.kind]||it.kind} · ${(STATUS[it.status]||[it.status])[0]} — ${it.title}`,'',`- Raised by ${nameOf(it.by)} on ${when_(it.at)}`,`- Where: ${[c.tab,c.section_title,c.list,c.sku].filter(Boolean).join(' › ')||'—'}`,
+    (c.filters||[]).length?`- Filters in use: ${c.filters.map(x=>x.table+': '+[x.search,...Object.values(x.filters||{})].filter(Boolean).join(', ')).join('; ')}`:null,`- Data date ${c.data_date||'?'} · engine ${c.kit||'?'}`,c.rule?`- Current rule: ${c.rule}`:null,
+    (it.when||it.should||it.who)?`- When this happens: ${it.when||'—'}\n- We should: ${it.should||'—'}\n- Who does it: ${it.who||'—'}`:null,it.decision?`- Decision: ${it.decision}`:null);
+    (it.comments||[]).forEach((x,i)=>{if(!i)L.push('- Discussion:');L.push(`  - ${nameOf(x.by)} (${when_(x.at)}): ${x.text.replace(/\n/g,' ')}`);});
+    let k=0;for(const p of it.images||[]){k++;try{const r=await fetch(imgUrl(p),{credentials:'same-origin'});if(!r.ok)throw 0;const nm=`screenshots/${it.n}-${k}.jpg`;files.push({name:nm,data:new Uint8Array(await r.arrayBuffer())});L.push(`- Screenshot: ${nm}`);}catch(e){L.push(`- Screenshot ${k}: couldn't be downloaded`);}}}
+  files.unshift({name:'brief.md',data:L.filter(x=>x!=null).join('\n')+'\n'});saveBlob(makeZip(files),'product-dashboard-changes-'+new Date().toISOString().slice(0,10)+'.zip');toast('Exported '+items.length+' item'+(items.length>1?'s':'')+'.');}
+function exportRules(){const done=FB.items.filter(i=>i.decision&&['done','agreed','in_kit','live'].includes(i.status)).sort((a,b)=>a.n-b.n);if(!done.length){toast('No decisions yet.');return;}
+  const L=['# Agreed rules & action paths — reLink Product Dashboard','',`Exported ${new Date().toLocaleString('en-US')} by ${nameOf(FB.me)}.`,''];
+  [['done','Confirmed'],['pending','Agreed, not yet confirmed']].forEach(([grp,t])=>{const xs=done.filter(i=>grp==='done'?i.status==='done':i.status!=='done');if(!xs.length)return;L.push('## '+t,'');
+    xs.filter(i=>i.kind==='action').forEach(i=>L.push(`- **When** ${i.when||i.title} → **we** ${i.should||i.decision} (${i.who||'who: not set'}) — #${i.n}`));
+    xs.filter(i=>i.kind!=='action').forEach(i=>L.push(`- ${KINDS[i.kind]}: ${i.decision} — ${[(i.context||{}).tab,(i.context||{}).section_title].filter(Boolean).join(' › ')} (#${i.n})`));L.push('');});
+  saveBlob(new Blob([L.join('\n')],{type:'text/markdown'}),'product-dashboard-rules-'+new Date().toISOString().slice(0,10)+'.md');}
+
+/* ---------- Update data: the workbook or exports → the engine (in a worker) → published for everyone ---------- */
+const UPD={files:[],state:'pick',res:null,prev:null,ship:new Set(),note:'',date:''};
+const kb_=n=>n>=1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
+const KEYLABEL=Object.fromEntries((window.ENGINE&&ENGINE.INPUTS||[]).map(d=>[d.key,d.label]));
+async function sniff(f){if(/\.(xlsx|xlsm|xlsb|xls)$/i.test(f.name))return 'Workbook — sheets are matched when it’s processed';if(!/\.csv$/i.test(f.name))return null;
+  const head=await f.slice(0,65536).text();const line=head.replace(/^\uFEFF/,'').split(/\r?\n/)[0];const k=ENGINE.classify(ENGINE.parseCSV(line+'\n')[0]||[]);return k?KEYLABEL[k]:null;}
+async function addFiles(list){for(const f of list){const k=await sniff(f);if(!k){UPD.extra=(UPD.extra||[]).concat(f.name+' — not a workbook or a recognised export');continue;}UPD.files=UPD.files.filter(x=>x.f.name!==f.name).concat([{f,kind:k}]);}drawUpd();}
+function openUpdate(){UPD.files=[];UPD.extra=[];UPD.state='pick';UPD.res=null;UPD.ship=new Set();UPD.note='';UPD.date='';UPD.okSmall=false;UPD.needOk=false;
+  FB.items.filter(i=>i.status==='in_kit').forEach(i=>UPD.ship.add(i.id));
+  const b=el('div',{class:'wb',id:'upd-body'});DLG2.open('Update data',b,[]);drawUpd();
+  fetch('/files/run_state.json',{cache:'no-store',credentials:'same-origin'}).then(r=>r.ok&&/json/.test(r.headers.get('content-type')||'')?r.json():null).then(j=>{UPD.prev=j;drawUpd();}).catch(()=>{UPD.prev=null;drawUpd();});}
+function drawUpd(){const b=$('#upd-body');if(!b)return;b.textContent='';
+  if(UPD.state==='pick'||UPD.state==='problems'){
+    b.append(el('p',null,'Drop the Product Dashboard workbook (.xlsb or .xlsx, refreshed from Salesforce) — or its Inventory, Material and LL sheets as .csv. Your browser processes them, shows you the new numbers, and then publishes them for everyone. History carries on automatically'+(UPD.prev?' (last update: '+fmtD(UPD.prev.date)+')':'')+'.'));
+    const inp=el('input',{type:'file',multiple:'',accept:'.csv,.xlsx,.xlsb,.xlsm,text/csv',hidden:''});inp.addEventListener('change',()=>{addFiles([...inp.files]);inp.value='';});
+    const z=el('div',{class:'drop',tabindex:'0',role:'button'},el('b',null,'Drop the workbook or exports here'),' or click to choose');
+    z.addEventListener('click',()=>inp.click());z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click();}});
+    ['dragenter','dragover'].forEach(t=>z.addEventListener(t,e=>{e.preventDefault();z.classList.add('on');}));['dragleave','drop'].forEach(t=>z.addEventListener(t,e=>{e.preventDefault();z.classList.remove('on');}));z.addEventListener('drop',e=>addFiles([...e.dataTransfer.files]));
+    b.append(z,inp);
+    const t=el('table',{class:'srcs'});t.append(el('thead',null,el('tr',null,el('th',null,'File'),el('th',null,'Recognised as'),el('th',null,''))));const tb=el('tbody');
+    if(!UPD.files.length)tb.append(el('tr',null,el('td',{colspan:'3',class:'note'},'Nothing added yet. The inventory data is required; materials and listing lines are carried over from the last update when left out.')));
+    UPD.files.forEach(x=>tb.append(el('tr',null,el('td',null,x.f.name,el('div',{class:'note',style:'margin:0'},kb_(x.f.size)+' · saved '+new Date(x.f.lastModified).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))),el('td',null,x.kind),el('td',null,el('button',{class:'linkbtn',type:'button',onclick:()=>{UPD.files=UPD.files.filter(y=>y!==x);drawUpd();}},'Remove')))));
+    t.append(tb);b.append(el('div',{class:'tw'},t));
+    const dI=el('input',{type:'date',value:UPD.date,style:'font:inherit;padding:.35rem .55rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--body)'});dI.addEventListener('change',()=>UPD.date=dI.value);
+    b.append(el('div',{style:'display:flex;gap:.6rem;align-items:center;flex-wrap:wrap'},el('label',null,el('b',null,'Data date ')),dI,el('span',{class:'note',style:'margin:0'},'Leave blank to use the date the workbook was last saved (or the newest file’s date).')));
+    if((UPD.extra||[]).length)b.append(el('div',{class:'notice'},el('b',null,'Skipped: '),UPD.extra.join(' · ')));
+    if(UPD.state==='problems'&&UPD.problems)b.append(el('div',{class:'notice',role:'alert'},el('div',null,el('b',null,'These need fixing before anything is published:'),el('ul',null,...UPD.problems.map(p=>el('li',null,p))))));
+    const go=btnEl('Check and process',()=>processUpd(),'primary');go.disabled=!UPD.files.length;
+    b.append(el('div',{style:'display:flex;gap:.6rem;align-items:center;flex-wrap:wrap'},go,el('span',{class:'note',style:'margin:0'},'Nothing is published until you confirm the numbers.')));return;}
+  if(UPD.state==='working'){b.append(el('p',null,el('b',null,'Processing… '),'a workbook takes 10–40 seconds. Keep this window open.'),el('ul',{class:'note',id:'upd-log'},...(UPD.log||[]).map(x=>el('li',null,x))));return;}
+  if(UPD.state==='preview'){const r=UPD.res,k=r.appdata.kpi,nd=r.appdata.meta.data_date;
+    const rowsP=[['Data date',fmtD(MT.data_date),fmtD(nd)+(r.date_from==='workbook'?' (workbook saved)':r.date_from==='file'?' (file date)':'')],['Finished Goods units',N(K.units),N(k.units)],['Available units',N(K.avail_qty),N(k.avail_qty)],['Available value at list',MK(K.avail_price),MK(k.avail_price)],['Aged 120+ days',N(K.aged_qty),N(k.aged_qty)],['Pending recycling',N(K.recycle_qty),N(k.recycle_qty)],['In a triage queue',N(K.triage),N(k.triage)],['Materials',N((D.mat||{}).total),N((r.appdata.mat||{}).total)+((r.appdata.mat||{}).carried?' (carried over)':'')],['Listing lines',N((D.ll||{}).total),N((r.appdata.ll||{}).total)+((r.appdata.ll||{}).carried?' (carried over)':'')]];
+    const t=el('table',{class:'srcs'});t.append(el('thead',null,el('tr',null,el('th',null,''),el('th',{class:'n'},'Live now'),el('th',{class:'n'},'This upload'))),el('tbody',null,...rowsP.map(x=>el('tr',null,el('td',null,x[0]),el('td',{class:'n'},x[1]),el('td',{class:'n'},el('b',null,x[2]))))));
+    b.append(el('h4',null,'Check the new numbers'),el('div',{class:'tw'},t));
+    const found=Object.values(r.found||{}).map(x=>x.name+' ('+N(x.rows)+' rows)');if(found.length)b.append(el('p',{class:'note'},'Read: '+found.join(' · ')+(r.wow?' · W over W sheet ('+r.wow+' weeks)':'')));
+    const warn=[...(r.appdata.meta.warnings||[])];if(MT.data_date&&nd<MT.data_date)warn.unshift('This data ('+fmtD(nd)+') is older than what’s live ('+fmtD(MT.data_date)+'). Publishing would replace newer data.');
+    if(MT.data_date&&nd===MT.data_date)warn.unshift('Same data date as what’s live — this replaces it, and the week-over-week history keeps one column for the day.');
+    if(!UPD.prev)warn.push('No previous run was found, so the history starts fresh'+(r.wow?' (from the W over W sheet)':'')+'.');
+    if(typeof XLSX==='undefined')warn.push('The Excel library didn’t load, so the workbook download won’t be updated this time.');
+    (r.extra||[]).forEach(x=>warn.push('Skipped: '+x));
+    const small=[];if(K.units>500&&k.units<0.7*K.units)small.push(`Finished Goods units: ${N(k.units)}, against ${N(K.units)} live`);UPD.needOk=small.length>0;
+    if(small.length){const ok=el('input',{type:'checkbox',id:'upd-ok'});ok.checked=!!UPD.okSmall;ok.addEventListener('change',()=>{UPD.okSmall=ok.checked;const pb=$('#upd-pub');if(pb)pb.disabled=!ok.checked;});
+      b.append(el('div',{class:'notice',role:'alert',style:'border-color:var(--bad);background:var(--bad-tint)'},el('div',null,el('b',null,'Much smaller than what’s live — the export may be cut off, filtered or the wrong file:'),el('ul',{style:'margin:.3rem 0'},...small.map(x=>el('li',null,x))),el('label',{for:'upd-ok',style:'display:flex;gap:.45rem;font-weight:600'},ok,'I’ve checked these files — publish anyway'))));}
+    if(warn.length)b.append(el('div',{class:'notice'},el('ul',{style:'margin:0'},...warn.map(w=>el('li',null,w)))));
+    const ship=FB.items.filter(i=>['agreed','in_kit','reopened'].includes(i.status)).sort((a,b)=>a.n-b.n);
+    if(ship.length){const box=el('div',null,el('h4',null,'Changes this update ships'),el('p',{class:'note',style:'margin:0 0 .3rem'},'Tick the changes built into the logic being published. They become “Live — please check” for whoever raised them.'));
+      ship.forEach(i=>{const c=el('input',{type:'checkbox',id:'shp-'+i.id});c.checked=UPD.ship.has(i.id);c.addEventListener('change',()=>{c.checked?UPD.ship.add(i.id):UPD.ship.delete(i.id);});box.append(el('label',{for:'shp-'+i.id,style:'display:flex;gap:.5rem;padding:.15rem 0;font-weight:400'},c,el('span',null,'#'+i.n+' '+i.title+' — '+(STATUS[i.status]||[i.status])[0])));});b.append(box);}
+    const note=el('input',{type:'text',maxlength:'300',placeholder:'Optional note, e.g. “Week 51 refresh”',value:UPD.note,style:'width:100%;font:inherit;padding:.4rem .55rem;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--body)'});note.addEventListener('input',()=>UPD.note=note.value);
+    const pub=btnEl('Publish for everyone',()=>{if(UPD.needOk&&!UPD.okSmall)return;publishUpd();},'primary');pub.id='upd-pub';if(UPD.needOk&&!UPD.okSmall)pub.disabled=true;
+    b.append(note,el('div',{style:'display:flex;gap:.6rem;flex-wrap:wrap'},pub,btnEl('Back',()=>{UPD.state='pick';UPD.okSmall=false;drawUpd();})));return;}
+  if(UPD.state==='publishing'){b.append(el('p',null,el('b',null,'Publishing… '),'keep this window open.'),el('ul',{class:'note'},...(UPD.log||[]).map(x=>el('li',null,x))));return;}
+  if(UPD.state==='done'){b.append(el('div',{class:'notice'},el('b',null,UPD.doneMsg||'Published.')),el('ul',{class:'note'},...(UPD.log||[]).map(x=>el('li',null,x))));if(UPD.live)b.append(btnEl('Show the new data',()=>location.reload(),'primary'));return;}
+  if(UPD.state==='error'){b.append(el('div',{class:'notice',role:'alert'},el('b',null,'Couldn’t publish: '),UPD.err||''),el('p',{class:'note'},'Nothing changed on the site unless it says “Committed” above. You can try again.'),btnEl('Try again',()=>{UPD.state='preview';drawUpd();}));}}
+async function processUpd(){await checkLive();if(STALE){UPD.state='problems';UPD.problems=['The dashboard was updated since this page was opened. Reload the page, then run Update data again.'];drawUpd();return;}
+  UPD.state='working';UPD.log=[];drawUpd();
+  let w;try{w=new Worker('/engine-worker.js');}catch(e){UPD.state='problems';UPD.problems=['This browser couldn’t start the processor: '+e.message];drawUpd();return;}
+  Promise.all(UPD.files.map(async x=>({name:x.f.name,lastModified:x.f.lastModified,buf:new Uint8Array(await x.f.arrayBuffer())}))).then(files=>{
+    w.onmessage=e=>{const m=e.data;if(m.type==='log'){UPD.log.push(m.message);const ul=$('#upd-log');if(ul)ul.append(el('li',null,m.message));return;}
+      w.terminate();if(!m.ok){UPD.state='problems';UPD.problems=m.problems;drawUpd();return;}UPD.res=m;UPD.state='preview';drawUpd();};
+    w.onerror=e=>{w.terminate();UPD.state='problems';UPD.problems=['Processing stopped: '+(e.message||'out of memory?')+'. Try again in Chrome or Edge; nothing was published.'];drawUpd();};
+    w.postMessage({files,prev:UPD.prev,data_date:UPD.date||null},files.map(f=>f.buf.buffer));}).catch(e=>{UPD.state='problems';UPD.problems=['Couldn’t read the files: '+e.message];drawUpd();});}
+async function gzB64(data){const blob=data instanceof Blob?data:new Blob([data]);const s=blob.stream().pipeThrough(new CompressionStream('gzip'));const u=new Uint8Array(await new Response(s).arrayBuffer());let bin='';for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(bin);}
+async function xlsxBytes(sheets){const wb=XLSX.utils.book_new();sheets.forEach(s=>{const ws=XLSX.utils.aoa_to_sheet(s.aoa);if(['Inventory','Materials','LL'].includes(s.name)&&s.aoa.length>1)ws['!autofilter']={ref:ws['!ref']};ws['!cols']=(s.aoa[1]||s.aoa[0]||[]).map((h,i)=>({wch:i?14:34}));XLSX.utils.book_append_sheet(wb,ws,s.name.slice(0,31));});
+  try{const stored=new Uint8Array(XLSX.write(wb,{bookType:'xlsx',type:'array',compression:false,bookSST:true}));return await ENGINE.rezip(stored,async u=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()));}
+  catch(e){return new Uint8Array(XLSX.write(wb,{bookType:'xlsx',type:'array',compression:true,bookSST:true}));}}
+async function publishUpd(){const r=UPD.res;const dd=r.appdata.meta.data_date;UPD.state='publishing';UPD.log=[];drawUpd();const say=m=>{UPD.log.push(m);drawUpd();};
+  try{const files=[{name:`appdata_${dd}.json`,data:JSON.stringify(r.appdata)},{name:`units_${dd}.b64`,data:await gzB64(new Blob([JSON.stringify(r.units)]))},{name:`run_state_${dd}.json`,data:JSON.stringify(r.run_state)}];
+    if(typeof XLSX!=='undefined'){try{files.push({name:r.workbook.file,data:await xlsxBytes(r.workbook.sheets)});}catch(e){say('Workbook skipped: '+e.message);}}
+    const receipts=[];
+    for(const f of files){say('Uploading '+f.name+'…');const rs=await fetch('/api/publish',{method:'POST',headers:{'Content-Type':'application/json','X-Deployment':DEP0||''},credentials:'same-origin',body:JSON.stringify({action:'stage',file:{name:f.name,gz:await gzB64(new Blob([f.data]))}})});
+      const j=await rs.json().catch(()=>({}));if(!rs.ok)throw new Error((j.problems||[]).join(' · ')||(rs.status===413?f.name+' is too large to upload.':j.error||('HTTP '+rs.status)));receipts.push(j.receipt);}
+    say('Committing…');const rc=await fetch('/api/publish',{method:'POST',headers:{'Content-Type':'application/json','X-Deployment':DEP0||''},credentials:'same-origin',body:JSON.stringify({action:'commit',receipts,note:UPD.note.trim(),ship:[...UPD.ship]})});
+    const j=await rc.json().catch(()=>({}));if(!rc.ok)throw new Error((j.problems||[]).join(' · ')||j.detail||j.error||('HTTP '+rc.status));
+    say('Committed ('+j.commit+')'+(j.shipped&&j.shipped.length?' — shipped #'+j.shipped.join(', #'):'')+'. The site is rebuilding…');
+    UPD.state='done';UPD.doneMsg='Published. Everyone sees the new data in about a minute — this window will say when it’s live.';drawUpd();if(j.shipped&&j.shipped.length)fbLoad(true);
+    const t0=Date.now();const poll=async()=>{try{const l=await (await fetch('/data/latest.json',{cache:'no-store'})).json();if(l.published_at===j.published_at){UPD.live=true;UPD.doneMsg='Live — the '+fmtD(dd)+' data is now what everyone sees.';drawUpd();return;}}catch(e){}
+      if(Date.now()-t0>5*60e3){UPD.doneMsg='Committed, but the site hasn’t updated after 5 minutes — check the deployment in Vercel.';drawUpd();return;}setTimeout(poll,6000);};setTimeout(poll,8000);
+  }catch(e){UPD.state='error';UPD.err=e.message;drawUpd();}}
+
+/* ---------- newer data or a new version published while this page is open ---------- */
+let LIVE0=null,DEP0;
+const depReady=fetch('/api/version',{cache:'no-store',credentials:'same-origin'}).then(r=>r.ok&&/json/.test(r.headers.get('content-type')||'')?r.json():{}).then(j=>{DEP0=(j&&j.deployment)||'';}).catch(()=>{DEP0='';});
+async function liveDeployment(){try{const r=await fetch('/api/version',{cache:'no-store',credentials:'same-origin'});if(!r.ok||!/json/.test(r.headers.get('content-type')||''))return null;return (await r.json()).deployment||'';}catch(e){return null;}}
+let STALE=false;
+async function checkLive(){if(UPD.state==='publishing')return;await depReady;const dep=await liveDeployment();
+  let l=null;try{const r=await fetch('/data/latest.json',{cache:'no-store',credentials:'same-origin'});if(r.ok&&/json/.test(r.headers.get('content-type')||''))l=await r.json();}catch(e){}
+  if(l&&LIVE0===null){LIVE0=l.published_at||'';if(l.published_by)$('#snap').textContent=(MT.snap||'')+' · published '+when_(l.published_at)+' by '+l.published_by.split(' ')[0];}
+  const newData=l&&l.published_at&&LIVE0!==null&&l.published_at!==LIVE0;const newCode=dep&&DEP0&&dep!==DEP0;if(!newData&&!newCode)return;STALE=true;
+  $('#newdata-t').textContent=newData?'Newer data is live'+(l.data_date?' ('+fmtD(l.data_date)+(l.published_by?', published by '+l.published_by:'')+')':'')+'. Reload now so you’re not working from old numbers.':'A new version of the dashboard is live. Reload now so you’re not working from an old version.';$('#newdata').hidden=false;}
+if(/^https?:$/.test(location.protocol)){checkLive();setInterval(checkLive,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkLive();});}
+
+/* ---------- tabs ---------- */
+const R={overview:renderOverview,stages:renderStages,age:renderAge,channels:renderChannels,materials:renderMaterials,ll:renderLL,wow:renderWoW,changes:renderChanges};const done={};
+function show(t){if(!R[t]||(t==='changes'&&!FB.on))t='overview';document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
+  if(!done[t]||t==='changes'){R[t]();done[t]=1;}try{history.replaceState(null,'','#'+t);}catch(e){}window.scrollTo(0,0);}
+document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.tab)));
+window.addEventListener('hashchange',()=>{const t=(location.hash||'').slice(1);if(R[t]&&t!==curTab())show(t);});
+show(START_TAB||'overview');
+
+/* ---------- hosted site (Vercel): sign-in, workbook link, publish, changes ---------- */
+(async()=>{if(!/^https?:$/.test(location.protocol))return;
+  try{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok||!/json/.test(r.headers.get('content-type')||''))return;
+    const me=await r.json();const bar=$('#sitebar');const a=(href,t)=>el('a',{class:'bar-btn',href,style:'text-decoration:none;display:inline-block'},t);const member=me.role==='member';
+    if(member)bar.append(el('button',{class:'bar-btn cta',type:'button',id:'btn-update',onclick:()=>openUpdate()},'⬆ Update data'),el('button',{class:'bar-btn',type:'button',onclick:()=>openFlag({})},'⚑ Flag'));
+    (me.files||[]).forEach(f=>bar.append(a(f.href,f.label)));bar.append(a('/api/logout','Sign out '+(me.name?me.name.split(' ')[0]:'')));bar.hidden=false;bar.style.display='flex';
+    if(member){FB.on=true;FB.me={uid:me.uid,name:me.name,role:me.role};$('#tab-btn-changes').hidden=false;await fbLoad(true);if(START_TAB==='changes')show('changes');if(START_TAB==='update')openUpdate();
+      setInterval(()=>fbLoad(false),60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fbLoad(false);});}
+  }catch(e){}})();
+})();
+</script>
+</body>
+</html>

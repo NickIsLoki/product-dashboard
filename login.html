@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2E2621"><meta name="robots" content="noindex, nofollow"><title>Sign in · reLink product dashboard</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#201A17;--panel:#2E2621;--line:#4A3E3A;--ink:#FAF7F1;--body:#EFE9DA;--muted:#B3A99F;--act:#F38637;--act-deep:#F7A564;--bad:#F7A564;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--body);font-family:"Source Sans 3",Arial,Helvetica,sans-serif;padding:1.5rem}
+form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.75rem;width:min(100%,24rem);display:grid;gap:.9rem}
+h1{margin:0;font-weight:300;font-size:1.6rem;color:var(--ink)}h1 b{font-weight:700}p{margin:0;font-size:.92rem;color:var(--muted)}
+label{font-weight:600;font-size:.9rem;color:var(--ink)}
+input{font:inherit;padding:.55rem .7rem;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--body);width:100%}
+input:focus-visible,button:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+button{font:inherit;font-weight:600;padding:.6rem;border-radius:7px;border:1px solid var(--act);background:var(--act);color:#2E2622;cursor:pointer}
+button:hover{background:var(--act-deep);border-color:var(--act-deep);color:#FAF7F1}button[disabled]{opacity:.5;cursor:wait}
+.err{color:var(--bad);font-weight:600;min-height:1.2em}
+</style></head><body>
+<form id="f" autocomplete="on">
+  <div style="display:flex;align-items:center;gap:.6rem"><span style="background:#fff;border-radius:10px;padding:5px 9px;display:inline-flex;height:40px;align-items:center"><img src="/logo.png" alt="reLink" style="height:28px;width:auto;display:block"></span><span style="font-size:1.45rem;font-weight:700;line-height:1"><span style="color:#90AD51">product</span>&nbsp;<span style="color:#F38637">dashboard</span></span></div>
+  <p id="why">Sign in with your name and password.</p>
+  <label for="user">Name</label>
+  <input id="user" name="username" type="text" autocomplete="username" placeholder="Your first name" autofocus>
+  <label for="pw">Password</label>
+  <input id="pw" name="password" type="password" autocomplete="current-password" required>
+  <button id="go" type="submit">Sign in</button>
+  <div class="err" id="err" role="alert"></div>
+</form>
+<script>
+const q=new URLSearchParams(location.search);
+if(q.get('admin'))document.getElementById('why').textContent='Publishing needs your own sign-in (not the view-only password).';
+let next=q.get('next')||'/';if(!/^\/(?!\/)/.test(next)||/^\/login/.test(next))next='/';
+document.getElementById('f').addEventListener('submit',async e=>{
+  e.preventDefault();const b=document.getElementById('go'),err=document.getElementById('err');b.disabled=true;err.textContent='';
+  try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:document.getElementById('user').value,password:document.getElementById('pw').value})});
+    if(r.ok){location.replace(next);return;}
+    const j=await r.json().catch(()=>({}));err.textContent=j.error==='wrong_password'?'That name and password don’t match.':j.error==='not_configured'?'The site isn’t set up yet — USERS or AUTH_SECRET is missing in Vercel.':'Couldn’t sign in. Try again.';
+  }catch{err.textContent='Couldn’t reach the site. Check your connection.';}
+  b.disabled=false;});
+</script></body></html>
